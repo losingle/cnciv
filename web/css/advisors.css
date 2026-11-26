@@ -1,0 +1,61 @@
+/* 内阁九部与舆图探索器 / Cabinet Advisors & 2,844+ Explorer */
+.adv-shell { display: grid; grid-template-columns: 205px 1fr; gap: 15px; min-height: 560px; }
+.adv-nav {
+  border-right: 1px solid var(--border); padding-right: 8px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.adv-tab {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 5px; border: none; border-right: 2px solid transparent;
+  background: transparent; color: #ddd4be; cursor: pointer; text-align: left; transition: all .14s;
+}
+.adv-tab:hover { background: rgba(72, 162, 159, 0.12); color: var(--ink); }
+.adv-tab.active {
+  background: linear-gradient(90deg, rgba(72, 162, 159, 0.24), rgba(214, 177, 98, 0.10));
+  border-right-color: var(--gold-bright); color: var(--gold-bright); font-weight: 600;
+}
+.adv-tab small { display: block; font-size: 10.2px; color: var(--ink-dim); font-weight: 400; margin-top: 1px; }
+
+.adv-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.adv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.adv-chart-card {
+  padding: 10px 12px; border-radius: 7px; background: var(--bg-card);
+  border: 1px solid rgba(214, 177, 98, 0.2); box-shadow: var(--inner-gloss);
+}
+.adv-table-wrap { max-height: 330px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+.adv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.adv-table th {
+  position: sticky; top: 0; background: #102026; color: var(--gold-bright);
+  padding: 7px 9px; text-align: left; cursor: pointer; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.adv-table td { padding: 6px 8px; border-bottom: 1px solid rgba(214, 177, 98, 0.08); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adv-table td:nth-child(2) { white-space: normal; }
+.adv-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
+.adv-table tbody tr:hover { background: rgba(72, 162, 159, 0.18); cursor: pointer; }
+.adv-table tbody tr.selected { background: rgba(197, 59, 44, 0.2); }
+
+/* Explorer Controls + Scatter */
+.exp-controls {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border);
+}
+.exp-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+.exp-seg button {
+  padding: 4px 10px; border: none; background: transparent; color: var(--ink-dim);
+  cursor: pointer; font-size: 11.8px; transition: all .12s;
+}
+.exp-seg button.active { background: var(--azurite); color: #fff; font-weight: 600; }
+.exp-select {
+  height: 28px; padding: 0 8px; background: #0c191f; color: var(--ink);
+  border: 1px solid var(--border); border-radius: 5px; font-size: 12px;
+}
+.exp-split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 10px; align-items: start; }
+#expScatterCanvas {
+  width: 100%; height: 320px; display: block; border-radius: 6px;
+  background: #0a161c; border: 1px solid var(--border); cursor: crosshair;
+}
+@media (max-width: 920px) {
+  .adv-shell { grid-template-columns: 1fr; }
+  .exp-split { grid-template-columns: 1fr; }
+}

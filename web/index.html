@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>青绿九州 · 中国文明交互舆图 (2,844+ 区县全境实时推演)</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/cityview.css" />
+  <link rel="stylesheet" href="css/advisors.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="mapCanvas" aria-label="青绿九州中国交互舆图"></canvas>
+
+    <!-- 御制画卷四隅装饰边框与墨韵暗角 -->
+    <div class="scroll-frame" aria-hidden="true">
+      <i class="sf-corner sf-tl"></i>
+      <i class="sf-corner sf-tr"></i>
+      <i class="sf-corner sf-bl"></i>
+      <i class="sf-corner sf-br"></i>
+    </div>
+
+    <!-- 顶部通栏天枢御览带 / Top Sovereign Ribbon -->
+    <header id="topbar" class="hud-bar"></header>
+
+    <!-- 折叠态悬浮滤镜题签 / Floating Active Lens Trigger Pill -->
+    <button id="lensPillBtn" class="lens-float-pill" title="展开山川十八般滤镜 (L)">
+      <span class="lens-pill-gem"></span>
+      <span class="lens-pill-k">当前舆图</span>
+      <strong id="lensPillText">青绿山河全境</strong>
+      <span class="lens-pill-caret">▾</span>
+    </button>
+
+    <!-- 左侧舆图滤镜书卷抽屉 / Left 18-Lens & Histogram Brush Drawer -->
+    <aside id="lensDrawer" class="hud-panel lens-drawer" aria-label="地图滤镜"></aside>
+
+    <!-- 右侧详查司 / Right County / City / Province / Wonder Inspector -->
+    <aside id="infoPanel" class="hud-panel info-panel hidden" aria-label="详查信息"></aside>
+
+    <!-- 底部青铜机枢栏（图层开关 + 公里比例尺与缩放微调） -->
+    <div class="bottom-dock" id="bottomDock">
+      <div id="layerBar" class="layer-bar"></div>
+      <div id="scaleDock" class="scale-dock" title="动态地理比例尺与缩放控制">
+        <div class="scale-bar-wrap">
+          <span id="scaleLabel" class="scale-label num">500 km</span>
+          <i id="scaleLine" class="scale-line" style="width:72px"></i>
+        </div>
+        <div class="scale-btns">
+          <button id="zoomOutBtn" class="scale-btn" title="缩小 (-)">−</button>
+          <button id="zoomInBtn" class="scale-btn" title="放大 (+)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 九州小舆图 / Bottom-Left Minimap -->
+    <div id="minimapBox" class="minimap-box">
+      <div class="box-head">
+        <span>九州全览</span>
+        <button id="resetCamBtn" class="tiny-btn" title="归位全境 (R)">归位</button>
+      </div>
+      <canvas id="minimapCanvas" width="184" height="126"></canvas>
+    </div>
+
+    <!-- 南海诸岛十段线附图 / Framed South China Sea Ten-Dash-Line Inset -->
+    <div id="insetBox" class="inset-box" title="中华人民共和国南海诸岛示意图（十段线）">
+      <div class="box-head">
+        <span>南海诸岛</span>
+        <span class="inset-tag">十段线</span>
+      </div>
+      <canvas id="insetCanvas" width="148" height="186"></canvas>
+    </div>
+
+    <!-- 动态悬浮提示 / Hover Tooltip -->
+    <div id="tooltip" class="map-tooltip hidden" role="tooltip"></div>
+
+    <!-- 弹层 / Modals: Yield Report, City View, Advisors & Explorer, Pedia, Help -->
+    <div id="modalRoot" class="modal-root hidden" aria-modal="true" role="dialog"></div>
+
+    <!-- 载入帷幕 / Initial Loading Curtain -->
+    <div id="loadingCurtain" class="loading-curtain">
+      <div class="loading-seal">
+        <div class="seal-stamp"><span>青</span><span>绿</span><span>九</span><span>州</span></div>
+        <h1 class="loading-title">青绿九州 · 舆图初启</h1>
+        <p id="loadingStatus" class="loading-sub">正在披阅 2,844+ 区县山川舆图与统计典籍…</p>
+        <div class="loading-bar"><i id="loadingProg"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

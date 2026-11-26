@@ -1,0 +1,49 @@
+/* 城邑志 / City View Sovereign Panorama & Districts */
+.cityview-layout {
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 15px;
+}
+.cv-pano-card {
+  border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden;
+  background: #0d2028; position: relative; box-shadow: var(--inner-gloss);
+}
+#cityPanoCanvas { width: 100%; height: 248px; display: block; }
+.cv-pano-caption {
+  position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 14px;
+  background: linear-gradient(transparent, rgba(7, 15, 19, 0.94) 70%);
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+.cv-pano-caption h3 { margin: 0; font-family: var(--font-serif); font-size: 20px; color: var(--gold-bright); letter-spacing: 0.6px; }
+.cv-badge {
+  font-size: 10.8px; padding: 2px 9px; border-radius: 99px; white-space: nowrap; flex-shrink: 0;
+  background: rgba(214, 177, 98, 0.16); border: 1px solid var(--gold-dim); color: var(--gold-bright);
+}
+.cv-districts-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
+}
+.cv-dist-card {
+  padding: 8px 10px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(21, 37, 44, 0.9), rgba(14, 25, 31, 0.94));
+  border: 1px solid rgba(214, 177, 98, 0.2); box-shadow: var(--inner-gloss);
+  cursor: pointer; transition: border-color .14s, transform .14s;
+}
+.cv-dist-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+.cv-dist-kind { font-size: 10.5px; font-weight: 600; }
+.cv-dist-name { font-size: 12.5px; font-weight: 600; margin: 2px 0; color: var(--ink); }
+
+.cv-slots-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cv-slot-pill {
+  padding: 5px 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border); font-size: 11.5px; display: flex; align-items: center; gap: 6px;
+}
+.cv-county-table {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+}
+.cv-county-table th, .cv-county-table td {
+  padding: 6px 8px; border-bottom: 1px solid rgba(214, 177, 98, 0.1); text-align: left;
+}
+.cv-county-table th {
+  position: sticky; top: 0; background: #102026; color: var(--gold);
+  font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--border);
+}
+.cv-county-table tr.clickable:hover { background: rgba(72, 162, 159, 0.16); cursor: pointer; }
+@media (max-width: 900px) { .cityview-layout { grid-template-columns: 1fr; } }

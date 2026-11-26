@@ -1,0 +1,13 @@
+# 原始下载数据与中间产物（可随时由 pipeline 复现）
+data/raw/
+data/interim/
+__pycache__/
+*.py[cod]
+.venv/
+out/
+dist/
+*.mp4
+cnciv.zip
+cnciv-source.zip
+.DS_Store
+Thumbs.db

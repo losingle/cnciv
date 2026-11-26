@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>青绿九州 · 1080p 60fps 宣传大片工坊</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <style>
+    body {
+      margin: 0; background: var(--bg-deep); color: var(--ink);
+      font-family: var(--font-sans); padding: 18px 26px;
+    }
+    .head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px;
+      border-bottom: 1px solid rgba(214, 177, 98, 0.24);
+    }
+    h1 {
+      margin: 0; font-family: var(--font-serif); font-size: 20px; letter-spacing: 1px;
+      background: linear-gradient(180deg, #fff4d2 0%, #dfc072 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px;
+    }
+    button {
+      padding: 7px 14px; border-radius: 5px; border: 1px solid var(--border);
+      background: rgba(16, 30, 36, 0.85); color: var(--ink);
+      cursor: pointer; font-weight: 600; font-size: 13px; transition: all .15s;
+    }
+    button:hover { border-color: var(--gold); color: var(--gold-bright); }
+    button.primary {
+      background: linear-gradient(180deg, rgba(198,61,45,0.42), rgba(148,34,23,0.42));
+      border-color: rgba(250, 224, 150, 0.56); color: #fff4dc;
+    }
+    .scrub-wrap { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 240px; max-width: 420px; }
+    #scrubSlider { flex: 1; accent-color: #d6b162; cursor: pointer; }
+    #scrubTime { font-family: var(--font-mono); font-size: 12px; color: var(--gold-bright); min-width: 90px; }
+    canvas {
+      width: 100%; max-width: 1080px; aspect-ratio: 16 / 9; display: block;
+      background: #061015; border: 1px solid var(--border-strong); border-radius: 8px;
+      box-shadow: var(--shadow), var(--inner-gloss);
+    }
+    #trailerStatus { color: var(--gold-bright); font-size: 12.5px; }
+    a { color: var(--azurite); text-decoration: none; font-size: 13px; }
+    a:hover { color: var(--gold-bright); }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <h1>青绿九州 · 1080p 60fps 120BPM 史诗宣传片工坊</h1>
+    <a href="../index.html">← 返回舆图主卷</a>
+  </div>
+  <div class="bar">
+    <button id="previewBtn">播放预览 (含配乐)</button>
+    <button id="audioBtn">单独试听 D宫史诗配乐</button>
+    <button id="exportBtn" class="primary">编码导出 Faststart MP4</button>
+    <div class="scrub-wrap">
+      <input id="scrubSlider" type="range" min="0" max="32" step="0.05" value="0" />
+      <span id="scrubTime">00.00s / 32s</span>
+    </div>
+    <span id="trailerStatus">初始化中…</span>
+  </div>
+  <canvas id="trailerCanvas" width="1920" height="1080"></canvas>
+  <script type="module" src="trailer/main.js"></script>
+</body>
+</html>

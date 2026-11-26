@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>青绿九州 · 美术百宝箱与多尺度画廊</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <style>
+    body { margin: 0; background: var(--bg-deep); color: var(--ink); font-family: var(--font-sans); padding: 20px 26px; }
+    h1 { font-family: var(--font-serif); color: var(--gold-bright); margin: 0 0 6px; }
+    .sub { color: var(--ink-dim); margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: var(--gold); font-family: var(--font-serif); }
+    canvas { display: block; width: 100%; height: auto; background: #0b1c24; border-radius: 5px; }
+    a.back { color: var(--azurite); text-decoration: none; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <h1>青绿九州 · 过程式美术画廊 (Procedural Art Gallery)</h1>
+      <p class="sub">展示全部地形、水文、紫禁城、城邑等级、矿产能源、世界遗产与四级 LOD 零贴图矢量原画。</p>
+    </div>
+    <a class="back" href="../index.html">← 返回舆图主卷</a>
+  </div>
+  <div id="galleryGrid" class="grid"></div>
+  <script type="module" src="gallery.js"></script>
+</body>
+</html>

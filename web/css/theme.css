@@ -1,0 +1,27 @@
+/* 青绿九州 — 宋画鎏金漆器配色与材质变量 */
+:root {
+  --bg-deep: #09141a;
+  --bg-lacquer: rgba(11, 21, 26, 0.92);
+  --bg-panel: rgba(12, 23, 28, 0.94);
+  --bg-card: rgba(19, 34, 41, 0.84);
+  --bg-elevated: rgba(28, 48, 56, 0.94);
+  --ink: #f3ead3;
+  --ink-dim: #b5ac94;
+  --ink-muted: #7d7768;
+  --gold: #d6b162;
+  --gold-dim: rgba(214, 177, 98, 0.34);
+  --gold-rim: rgba(246, 221, 152, 0.44);
+  --gold-bright: #f7df99;
+  --azurite: #48a29f;
+  --malachite: #5ba676;
+  --cinnabar: #c53b2c;
+  --cinnabar-bg: rgba(197, 59, 44, 0.16);
+  --border: rgba(214, 177, 98, 0.24);
+  --border-strong: rgba(214, 177, 98, 0.56);
+  --inner-gloss: inset 0 1px 0 rgba(255, 245, 214, 0.10);
+  --shadow: 0 14px 36px rgba(3, 8, 12, 0.68);
+  --radius: 7px;
+  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
