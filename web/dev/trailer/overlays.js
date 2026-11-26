@@ -1,4 +1,4 @@
-// 1080p Cinema Motion-Graphics, Song Scroll Framing, Blade Transitions & Seal Compositors (zero external assets/emojis).
+// 1080p Cinema Motion-Graphics: Astrolabe Cold Open, Flight Speed Vignette, Blade Wipes, Unfurling Scrolls & Seal Finale.
 
 const SERIF = `"Noto Serif SC", "STSong", "SimSun", serif`;
 const SANS = `"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`;
@@ -18,16 +18,9 @@ const DUST = Array.from({ length: 72 }, (_, i) => {
   };
 });
 
-function easeOutCubic(u) {
+export function easeOutCubic(u) {
   const t = Math.max(0, Math.min(1, u));
   return 1 - Math.pow(1 - t, 3);
-}
-
-function easeOutBack(u) {
-  const t = Math.max(0, Math.min(1, u));
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
 export function drawGoldDust(ctx, w, h, tSec, intensity = 1) {
@@ -48,18 +41,28 @@ export function drawGoldDust(ctx, w, h, tSec, intensity = 1) {
   ctx.restore();
 }
 
+export function drawFlightSwoopAura(ctx, w, h, speed = 0) {
+  if (speed <= 0.03) return;
+  ctx.save();
+  const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.22, w * 0.5, h * 0.5, w * 0.66);
+  vg.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vg.addColorStop(0.75, `rgba(10, 24, 30, ${(0.22 * speed).toFixed(3)})`);
+  vg.addColorStop(1, `rgba(214, 177, 98, ${(0.10 * speed).toFixed(3)})`);
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
 export function drawLetterboxAndFrame(ctx, w, h, barRatio, frameAlpha, tSec, coordText = "") {
   const s = w / 1920;
   ctx.save();
 
-  // Subtle dark outer cinema vignette
-  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.26, w * 0.5, h * 0.5, w * 0.72);
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.28, w * 0.5, h * 0.5, w * 0.72);
   vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, "rgba(4,10,14,0.52)");
+  vig.addColorStop(1, "rgba(4,10,14,0.48)");
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
 
-  // Retractable cinema letterbox bars
   if (barRatio > 0.002) {
     const bh = Math.round(h * barRatio);
     ctx.fillStyle = "#050c10";
@@ -70,13 +73,10 @@ export function drawLetterboxAndFrame(ctx, w, h, barRatio, frameAlpha, tSec, coo
     ctx.fillRect(0, h - bh, w, 1.2 * s);
   }
 
-  // Gilded Song Scroll Corners
   if (frameAlpha > 0.02) {
     const m = 24 * s;
     const arm = 34 * s;
     ctx.globalAlpha = frameAlpha;
-    ctx.strokeStyle = "rgba(240, 206, 126, 0.78)";
-    ctx.lineWidth = 2.2 * s;
     const corners = [
       [m, m, 1, 1],
       [w - m, m, -1, 1],
@@ -84,6 +84,8 @@ export function drawLetterboxAndFrame(ctx, w, h, barRatio, frameAlpha, tSec, coo
       [w - m, h - m, -1, -1],
     ];
     for (const [cx, cy, sx, sy] of corners) {
+      ctx.strokeStyle = "rgba(240, 206, 126, 0.78)";
+      ctx.lineWidth = 2.2 * s;
       ctx.beginPath();
       ctx.moveTo(cx + sx * arm, cy);
       ctx.lineTo(cx, cy);
@@ -97,14 +99,11 @@ export function drawLetterboxAndFrame(ctx, w, h, barRatio, frameAlpha, tSec, coo
       ctx.lineTo(cx + sx * 6 * s, cy + sy * 6 * s);
       ctx.lineTo(cx + sx * 6 * s, cy + sy * (arm * 0.75));
       ctx.stroke();
-      ctx.strokeStyle = "rgba(240, 206, 126, 0.78)";
-      ctx.lineWidth = 2.2 * s;
     }
 
-    // Discrete top-left Albers Cartographic Telemetry
     if (coordText) {
       ctx.font = `600 ${Math.round(15 * s)}px ${MONO}`;
-      ctx.fillStyle = "rgba(232, 212, 162, 0.74)";
+      ctx.fillStyle = "rgba(232, 212, 162, 0.76)";
       ctx.fillText(coordText, 50 * s, 52 * s);
       const tc = `TC ${tSec.toFixed(2).padStart(5, "0")}s · 60FPS · 1080P`;
       const tw = ctx.measureText(tc).width;
@@ -118,21 +117,19 @@ export function drawImpactFlashAndRing(ctx, w, h, tSec, dropTimes) {
   const s = w / 1920;
   for (const dt of dropTimes) {
     const age = tSec - dt;
-    if (age >= 0 && age < 0.55) {
-      const u = age / 0.55;
-      // Subtle brief additive gold bloom on exact drop
+    if (age >= 0 && age < 0.65) {
+      const u = age / 0.65;
       if (age < 0.14) {
-        const fa = (1 - age / 0.14) * 0.20;
+        const fa = (1 - age / 0.14) * 0.18;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = `rgba(255, 228, 158, ${fa.toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
-      // Expanding golden shockwave ring
       ctx.save();
-      const rad = (70 + Math.pow(u, 0.65) * 920) * s;
-      const alpha = (1 - u) * 0.45;
+      const rad = (70 + Math.pow(u, 0.65) * 980) * s;
+      const alpha = (1 - u) * 0.42;
       ctx.strokeStyle = `rgba(245, 219, 148, ${alpha.toFixed(3)})`;
       ctx.lineWidth = Math.max(1, (3.2 * (1 - u)) * s);
       ctx.beginPath();
@@ -147,16 +144,15 @@ export function drawColdOpen(ctx, w, h, tSec) {
   const s = w / 1920;
   ctx.save();
 
-  // Deep lacquer curtain that parts into China panorama between 2.0s and 4.0s
-  const veilAlpha = tSec < 1.9 ? 1.0 : Math.max(0, 1 - easeOutCubic((tSec - 1.9) / 1.95));
+  // Lacquer curtain opens smoothly between 2.3s and 4.8s right onto China panorama at 5.0s
+  const veilAlpha = tSec < 2.3 ? 1.0 : Math.max(0, 1 - easeOutCubic((tSec - 2.3) / 2.4));
   if (veilAlpha > 0.005) {
     ctx.fillStyle = `rgba(7, 17, 22, ${veilAlpha.toFixed(3)})`;
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Procedural drawing compass astrolabe rings
-  const ringU = Math.min(1, tSec / 1.8);
-  const fadeOut = tSec > 2.8 ? Math.max(0, 1 - (tSec - 2.8) / 1.1) : 1;
+  const ringU = Math.min(1, tSec / 2.2);
+  const fadeOut = tSec > 3.5 ? Math.max(0, 1 - (tSec - 3.5) / 1.35) : 1;
   ctx.globalAlpha = fadeOut * 0.72;
   const cx = w * 0.5, cy = h * 0.5;
   ctx.strokeStyle = "rgba(214, 177, 98, 0.52)";
@@ -171,7 +167,6 @@ export function drawColdOpen(ctx, w, h, tSec) {
   ctx.arc(cx, cy, 240 * s, Math.PI / 2, Math.PI / 2 - Math.PI * 2 * easeOutCubic(Math.max(0, ringU - 0.15) / 0.85), true);
   ctx.stroke();
 
-  // Radial astrolabe tick marks
   ctx.strokeStyle = "rgba(247, 223, 153, 0.40)";
   for (let i = 0; i < 24; i++) {
     if (i / 24 > ringU) break;
@@ -183,16 +178,15 @@ export function drawColdOpen(ctx, w, h, tSec) {
     ctx.stroke();
   }
 
-  // Kinetic serif flashes: 0.45..1.25 and 1.25..2.35
   const beatPhrases = [
-    { t0: 0.45, t1: 1.30, big: "十六部公开典籍", small: "NATIONAL STATS · ETOPO1 · VIIRS · WORLDPOP" },
-    { t0: 1.25, t1: 2.35, big: "二千八百七十五郡县", small: "ZERO-DRIFT PROVINCIAL & COUNTY CONSERVATION GRID" },
+    { t0: 0.45, t1: 1.75, big: "十六部公开典籍", small: "NATIONAL STATS · ETOPO1 · VIIRS · WORLDPOP" },
+    { t0: 1.70, t1: 3.20, big: "二千八百七十五郡县", small: "ZERO-DRIFT PROVINCIAL & COUNTY CONSERVATION GRID" },
   ];
   for (const ph of beatPhrases) {
     if (tSec >= ph.t0 && tSec < ph.t1) {
       const u = (tSec - ph.t0) / (ph.t1 - ph.t0);
-      const sc = 1.16 - 0.16 * easeOutCubic(Math.min(1, u * 3));
-      const a = Math.min(1, u * 4.5) * (u > 0.72 ? (1 - u) / 0.28 : 1);
+      const sc = 1.12 - 0.12 * easeOutCubic(Math.min(1, u * 3));
+      const a = Math.min(1, u * 4.0) * (u > 0.72 ? (1 - u) / 0.28 : 1);
       ctx.save();
       ctx.globalAlpha = a;
       ctx.translate(cx, cy);
@@ -211,44 +205,41 @@ export function drawColdOpen(ctx, w, h, tSec) {
     }
   }
 
-  // 2.25..3.95 prelude title rise before drop
-  if (tSec >= 2.25 && tSec < 3.98) {
-    const u = (tSec - 2.25) / 1.73;
-    const a = Math.min(1, u * 3.0) * (u > 0.78 ? (1 - u) / 0.22 : 1);
+  if (tSec >= 3.15 && tSec < 4.90) {
+    const u = (tSec - 3.15) / 1.75;
+    const a = Math.min(1, u * 3.0) * (u > 0.76 ? (1 - u) / 0.24 : 1);
     ctx.save();
     ctx.globalAlpha = a;
     ctx.textAlign = "center";
-    ctx.font = `700 ${Math.round(32 * s)}px ${SERIF}`;
+    ctx.font = `700 ${Math.round(34 * s)}px ${SERIF}`;
     ctx.fillStyle = "#e8d6ab";
-    ctx.fillText("青绿千里 · 山河入画", cx, cy + 14 * s);
+    ctx.fillText("青绿千里 · 山河入画", cx, cy + 12 * s);
     ctx.restore();
   }
   ctx.restore();
 }
 
-export function drawHeroTitleCard(ctx, w, h, chap, localU, isOpeningHero = false) {
+export function drawHeroTitleCard(ctx, w, h, chap, localU, isLarge = false) {
   const s = w / 1920;
   const inA = Math.min(1, localU * 4.5);
-  const outA = Math.min(1, (1 - localU) * 5.2);
+  const outA = Math.min(1, (1 - localU) * 4.8);
   const alpha = Math.max(0, Math.min(inA, outA));
   if (alpha <= 0.01) return;
 
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // Deep smooth lower scrim
-  const g = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  const g = ctx.createLinearGradient(0, h * 0.64, 0, h);
   g.addColorStop(0, "rgba(7, 17, 22, 0)");
-  g.addColorStop(0.55, "rgba(7, 17, 22, 0.58)");
-  g.addColorStop(1, "rgba(7, 17, 22, 0.92)");
+  g.addColorStop(0.55, "rgba(7, 17, 22, 0.56)");
+  g.addColorStop(1, "rgba(7, 17, 22, 0.90)");
   ctx.fillStyle = g;
-  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+  ctx.fillRect(0, h * 0.64, w, h * 0.36);
 
-  const slideX = (1 - easeOutCubic(Math.min(1, localU * 3.4))) * -48 * s;
+  const slideX = (1 - easeOutCubic(Math.min(1, localU * 3.2))) * -40 * s;
   const x = (88 * s) + slideX;
-  const baseY = h - 132 * s;
+  const baseY = h - 128 * s;
 
-  // Vermilion + Gold vertical accent bar
   ctx.fillStyle = "#c84031";
   ctx.fillRect(x, baseY - 62 * s, 9 * s, 102 * s);
   ctx.fillStyle = "#f7df99";
@@ -263,14 +254,13 @@ export function drawHeroTitleCard(ctx, w, h, chap, localU, isOpeningHero = false
   const grad = ctx.createLinearGradient(x, baseY - 40 * s, x, baseY + 12 * s);
   grad.addColorStop(0, "#fff6d8");
   grad.addColorStop(1, "#dfb85f");
-  ctx.font = `700 ${Math.round((isOpeningHero ? 64 : 56) * s)}px ${SERIF}`;
+  ctx.font = `700 ${Math.round((isLarge ? 62 : 54) * s)}px ${SERIF}`;
   ctx.fillStyle = grad;
   ctx.fillText(chap.title, x + 26 * s, baseY + 6 * s);
 
-  ctx.font = `500 ${Math.round(25 * s)}px ${SANS}`;
+  ctx.font = `500 ${Math.round(24 * s)}px ${SANS}`;
   ctx.fillStyle = "#e6dcc3";
-  ctx.fillText(chap.sub, x + 26 * s, baseY + 46 * s);
-
+  ctx.fillText(chap.sub, x + 26 * s, baseY + 44 * s);
   ctx.restore();
 }
 
@@ -283,23 +273,22 @@ export function drawBladeEdge(ctx, w, h, sweepProgress, angleRad, wipeInfo, lens
     const xTop = sweepProgress * (w + Math.abs(dx)) - Math.max(0, dx) * 0.4;
     const xBot = xTop + dx;
 
-    // Luminous trailing auric sheen + 3-layer crisp cutting blade
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    const glowGrad = ctx.createLinearGradient(xTop - 90 * s, 0, xTop + 26 * s, 0);
+    const glowGrad = ctx.createLinearGradient(xTop - 95 * s, 0, xTop + 26 * s, 0);
     glowGrad.addColorStop(0, "rgba(214, 177, 98, 0)");
     glowGrad.addColorStop(0.82, "rgba(247, 223, 153, 0.28)");
     glowGrad.addColorStop(1, "rgba(255, 250, 228, 0)");
     ctx.fillStyle = glowGrad;
     ctx.beginPath();
-    ctx.moveTo(xTop - 100 * s, 0);
+    ctx.moveTo(xTop - 105 * s, 0);
     ctx.lineTo(xTop + 24 * s, 0);
     ctx.lineTo(xBot + 24 * s, h);
-    ctx.lineTo(xBot - 100 * s, h);
+    ctx.lineTo(xBot - 105 * s, h);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(255, 246, 210, 0.95)";
+    ctx.strokeStyle = "rgba(255, 246, 210, 0.96)";
     ctx.lineWidth = 4.2 * s;
     ctx.shadowColor = "#f7df99";
     ctx.shadowBlur = 22 * s;
@@ -310,7 +299,6 @@ export function drawBladeEdge(ctx, w, h, sweepProgress, angleRad, wipeInfo, lens
     ctx.restore();
   }
 
-  // Top-right editorial Lens Counter & Live Color Ramp Card
   const cardW = 470 * s, cardH = 128 * s;
   const cx = w - cardW - 48 * s, cy = 74 * s;
   ctx.fillStyle = "rgba(10, 22, 27, 0.88)";
@@ -321,7 +309,6 @@ export function drawBladeEdge(ctx, w, h, sweepProgress, angleRad, wipeInfo, lens
   ctx.fill();
   ctx.stroke();
 
-  // Accent bar
   ctx.fillStyle = "#5cc8c2";
   ctx.fillRect(cx + 14 * s, cy + 16 * s, 5 * s, 52 * s);
 
@@ -337,7 +324,6 @@ export function drawBladeEdge(ctx, w, h, sweepProgress, angleRad, wipeInfo, lens
   ctx.fillStyle = "#bdb39b";
   ctx.fillText(wipeInfo.sub, cx + 30 * s, cy + 96 * s);
 
-  // Miniature Palette Ramp inside lens HUD
   if (lensData?.palette?.length) {
     const rx = cx + 30 * s, ry = cy + 108 * s, rw = cardW - 60 * s, rh = 6 * s;
     const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
@@ -350,33 +336,6 @@ export function drawBladeEdge(ctx, w, h, sweepProgress, angleRad, wipeInfo, lens
   ctx.restore();
 }
 
-export function drawRapidCutHud(ctx, w, h, cut, localU) {
-  const s = w / 1920;
-  ctx.save();
-
-  // Giant low-opacity Song watermark character
-  const wmAlpha = Math.max(0, 0.14 * (1 - localU * 0.45));
-  ctx.fillStyle = `rgba(247, 223, 153, ${wmAlpha.toFixed(3)})`;
-  ctx.font = `700 ${Math.round(360 * s)}px ${SERIF}`;
-  ctx.textAlign = "right";
-  ctx.fillText(cut.watermark, w - 90 * s, h - 105 * s);
-  ctx.textAlign = "left";
-
-  // Crisp left-bottom title slam
-  const sc = 1.07 - 0.07 * easeOutCubic(Math.min(1, localU * 4));
-  ctx.translate(88 * s, h - 118 * s);
-  ctx.scale(sc, sc);
-  ctx.fillStyle = "#c84031";
-  ctx.fillRect(0, -48 * s, 8 * s, 84 * s);
-  ctx.font = `700 ${Math.round(52 * s)}px ${SERIF}`;
-  ctx.fillStyle = "#f9e6b3";
-  ctx.fillText(cut.title, 24 * s, -4 * s);
-  ctx.font = `500 ${Math.round(24 * s)}px ${SANS}`;
-  ctx.fillStyle = "#e6dcc3";
-  ctx.fillText(cut.tag, 24 * s, 32 * s);
-  ctx.restore();
-}
-
 export function drawTriptychOverlay(ctx, w, h, cols, tSec) {
   const s = w / 1920;
   const colW = w / 3;
@@ -384,35 +343,47 @@ export function drawTriptychOverlay(ctx, w, h, cols, tSec) {
 
   for (let i = 0; i < cols.length; i++) {
     const col = cols[i];
-    if (tSec < col.enterAt) {
-      ctx.fillStyle = "#061015";
-      ctx.fillRect(i * colW, 0, colW + 2, h);
-      continue;
-    }
-    const localAge = tSec - col.enterAt;
-    const labelAlpha = Math.min(1, localAge * 4.5);
-
-    // Bottom plaque per column
+    if (tSec < col.enterAt) continue;
+    const unfurl = easeOutCubic(Math.min(1, (tSec - col.enterAt) / 0.42));
+    const revH = h * unfurl;
     const x0 = i * colW;
-    const g = ctx.createLinearGradient(0, h - 220 * s, 0, h);
-    g.addColorStop(0, "rgba(7, 17, 22, 0)");
-    g.addColorStop(1, "rgba(7, 17, 22, 0.92)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, h - 220 * s, colW, 220 * s);
 
-    ctx.save();
-    ctx.globalAlpha = labelAlpha;
-    ctx.fillStyle = "#c84031";
-    ctx.fillRect(x0 + 36 * s, h - 122 * s, 7 * s, 68 * s);
-    ctx.font = `700 ${Math.round(38 * s)}px ${SERIF}`;
-    ctx.fillStyle = "#f7df99";
-    ctx.fillText(col.title, x0 + 56 * s, h - 88 * s);
-    ctx.font = `500 ${Math.round(21 * s)}px ${SANS}`;
-    ctx.fillStyle = "#d9d0b8";
-    ctx.fillText(col.metric, x0 + 56 * s, h - 54 * s);
-    ctx.restore();
+    // Gold glowing scroll-rod edge during unfurling
+    if (unfurl < 0.99) {
+      const rodY = (i % 2 === 0) ? revH : (h - revH);
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 240, 190, 0.9)";
+      ctx.lineWidth = 4 * s;
+      ctx.shadowColor = "#f7df99";
+      ctx.shadowBlur = 18 * s;
+      ctx.beginPath();
+      ctx.moveTo(x0, rodY);
+      ctx.lineTo(x0 + colW, rodY);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Glowing gold vertical divider on left edge of column 1 & 2
+    const labelAlpha = Math.min(1, (tSec - col.enterAt - 0.10) * 3.5);
+    if (labelAlpha > 0.01) {
+      const g = ctx.createLinearGradient(0, h - 220 * s, 0, h);
+      g.addColorStop(0, "rgba(7, 17, 22, 0)");
+      g.addColorStop(1, "rgba(7, 17, 22, 0.92)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, h - 220 * s, colW, 220 * s);
+
+      ctx.save();
+      ctx.globalAlpha = labelAlpha;
+      ctx.fillStyle = "#c84031";
+      ctx.fillRect(x0 + 36 * s, h - 122 * s, 7 * s, 68 * s);
+      ctx.font = `700 ${Math.round(38 * s)}px ${SERIF}`;
+      ctx.fillStyle = "#f7df99";
+      ctx.fillText(col.title, x0 + 56 * s, h - 88 * s);
+      ctx.font = `500 ${Math.round(21 * s)}px ${SANS}`;
+      ctx.fillStyle = "#d9d0b8";
+      ctx.fillText(col.metric, x0 + 56 * s, h - 54 * s);
+      ctx.restore();
+    }
+
     if (i > 0) {
       ctx.strokeStyle = "rgba(247, 223, 153, 0.85)";
       ctx.lineWidth = 3 * s;
@@ -459,7 +430,6 @@ function drawShowcaseCard(ctx, img, fallbackTitle, cx, cy, cw, ch, sheenU, alpha
     drawMockUiFallback(ctx, x, y, cw, ch, fallbackTitle, s);
   }
 
-  // Diagonal Specular Sheen Sweep
   if (sheenU > -0.2 && sheenU < 1.3) {
     const sx0 = x + (sheenU * 1.4 - 0.2) * cw;
     const sg = ctx.createLinearGradient(sx0 - 110 * s, y, sx0 + 110 * s, y + ch * 0.4);
@@ -471,7 +441,6 @@ function drawShowcaseCard(ctx, img, fallbackTitle, cx, cy, cw, ch, sheenU, alpha
   }
   ctx.restore();
 
-  // Gilded double-line border
   ctx.strokeStyle = "rgba(247, 223, 153, 0.78)";
   ctx.lineWidth = 2.2 * s;
   ctx.beginPath();
@@ -491,14 +460,15 @@ export function drawUiShowcase(ctx, w, h, shots, tSec) {
   ctx.fillStyle = "rgba(6, 14, 18, 0.62)";
   ctx.fillRect(0, 0, w, h);
 
-  if (tSec < 21.0) {
-    const u = tSec - 20.0;
-    const sc = 0.74 + 0.05 * easeOutCubic(u);
+  if (tSec < 25.1) {
+    const u = (tSec - 24.0) / 1.1;
+    const sc = 0.66 + 0.03 * easeOutCubic(u);
     const cw = 1920 * sc * s, ch = 1080 * sc * s;
-    const alpha = Math.min(1, u * 4) * Math.min(1, (1 - u) * 5 + 0.15);
+    const alpha = Math.min(1, u * 4.5) * Math.min(1, (1 - u) * 5.0 + 0.15);
+    // Positioned at cy = h * 0.41 -> bottom at ~802px, clear above bottom title card
     drawShowcaseCard(
       ctx, shots?.panels, "御制四栏协同视图",
-      w * 0.5, h * 0.47 - (1 - easeOutCubic(Math.min(1, u * 3))) * 22 * s,
+      w * 0.5, h * 0.41 - (1 - easeOutCubic(Math.min(1, u * 3))) * 18 * s,
       cw, ch, u * 1.15, alpha, s
     );
     drawHeroTitleCard(ctx, w, h, {
@@ -507,93 +477,106 @@ export function drawUiShowcase(ctx, w, h, shots, tSec) {
       sub: "全景舆图、方志详查司、省市县三级指标与南海十段线同屏优雅联动",
     }, u);
   } else {
-    const u = tSec - 21.0;
-    const e = easeOutCubic(Math.min(1, u * 2.5));
-    const alpha = Math.min(1, u * 4.5) * Math.min(1, (1 - u) * 4.5 + 0.15);
+    const u = (tSec - 25.1) / 1.1;
+    const e = easeOutCubic(Math.min(1, u * 2.6));
+    const alpha = Math.min(1, u * 4.5) * Math.min(1, (1 - u) * 4.8 + 0.15);
     drawShowcaseCard(
       ctx, shots?.advisors, "内阁九部政要",
-      w * 0.36 - (1 - e) * 60 * s, h * 0.44,
-      1080 * s, 608 * s, u * 1.1, alpha * 0.92, s
+      w * 0.36 - (1 - e) * 48 * s, h * 0.38,
+      960 * s, 540 * s, u * 1.1, alpha * 0.94, s
     );
     drawShowcaseCard(
       ctx, shots?.cityview, "城邑志 · 上海市",
-      w * 0.64 + (1 - e) * 60 * s, h * 0.52,
-      1100 * s, 619 * s, u * 1.25 - 0.15, alpha, s
+      w * 0.64 + (1 - e) * 48 * s, h * 0.44,
+      980 * s, 551 * s, u * 1.25 - 0.15, alpha, s
     );
     drawHeroTitleCard(ctx, w, h, {
       badge: "ANALYTICS · 政要榜与城廓志",
       title: "内阁九部政要 · 城邑天际线 · 区县探索器",
-      sub: "34 省榜 · 370 城功能区与工种分解 · 2,875 区县散点双向框选",
+      sub: "34 省政要榜 · 370 城功能区与工种分解 · 2,875 区县散点双向框选",
     }, u);
   }
   ctx.restore();
 }
 
-export function drawStatSlam(ctx, w, h, stat) {
+export function drawClimaxMetricRibbon(ctx, w, h, metrics, tSec) {
   const s = w / 1920;
-  // u inside 0..1 of the 0.5s beat window
-  return (localU) => {
-    const slam = localU < 0.25 ? (1.30 - 0.30 * easeOutCubic(localU / 0.25)) : (1.0 - localU * 0.03);
-    const alpha = Math.min(1, localU * 7) * (localU > 0.82 ? (1 - localU) / 0.18 : 1);
+  ctx.save();
+
+  // Gentle bottom gradient scrim leaving full China panorama crystal clear above!
+  const g = ctx.createLinearGradient(0, h - 220 * s, 0, h);
+  g.addColorStop(0, "rgba(6, 15, 20, 0)");
+  g.addColorStop(0.45, "rgba(6, 15, 20, 0.72)");
+  g.addColorStop(1, "rgba(6, 15, 20, 0.94)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, h - 220 * s, w, 220 * s);
+
+  const ribbonW = 1660 * s, cardH = 104 * s, gap = 18 * s;
+  const colW = (ribbonW - gap * 3) / 4;
+  const xStart = (w - ribbonW) * 0.5;
+  const y0 = h - 154 * s;
+  const tailFade = tSec > 28.5 ? Math.max(0, 1 - (tSec - 28.5) / 0.5) : 1;
+
+  for (let i = 0; i < metrics.length; i++) {
+    const m = metrics[i];
+    if (tSec < m.enterAt) continue;
+    const age = tSec - m.enterAt;
+    const u = Math.min(1, age / 0.30);
+    const slamScale = 1 + 0.08 * (1 - easeOutCubic(u));
+    const cx = xStart + i * (colW + gap) + colW * 0.5;
+    const cy = y0 + cardH * 0.5;
+
     ctx.save();
-    ctx.fillStyle = "rgba(5, 13, 17, 0.56)";
-    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = Math.min(1, age * 5) * tailFade;
+    ctx.translate(cx, cy);
+    ctx.scale(slamScale, slamScale);
 
-    ctx.globalAlpha = alpha;
-    ctx.translate(w * 0.5, h * 0.48);
-    ctx.scale(slam, slam);
-    ctx.textAlign = "center";
-
-    // Luminous number
-    const ng = ctx.createLinearGradient(0, -110 * s, 0, 20 * s);
-    ng.addColorStop(0, "#fff8df");
-    ng.addColorStop(0.55, "#f5d784");
-    ng.addColorStop(1, "#c8963e");
-    ctx.font = `700 ${Math.round(138 * s)}px ${SERIF}`;
-    ctx.fillStyle = ng;
-    ctx.shadowColor = "rgba(245, 215, 132, 0.42)";
-    ctx.shadowBlur = 32 * s;
-    ctx.fillText(stat.num, 0, 0);
-    ctx.shadowBlur = 0;
-
-    // Gold divider rule
-    ctx.strokeStyle = "rgba(214, 177, 98, 0.65)";
-    ctx.lineWidth = 2 * s;
+    ctx.fillStyle = "rgba(10, 22, 27, 0.86)";
+    ctx.strokeStyle = "rgba(214, 177, 98, 0.56)";
+    ctx.lineWidth = 1.6 * s;
     ctx.beginPath();
-    ctx.moveTo(-220 * s, 30 * s);
-    ctx.lineTo(220 * s, 30 * s);
+    ctx.roundRect(-colW * 0.5, -cardH * 0.5, colW, cardH, 8 * s);
+    ctx.fill();
     ctx.stroke();
 
-    ctx.font = `700 ${Math.round(34 * s)}px ${SERIF}`;
-    ctx.fillStyle = "#f2e8cf";
-    ctx.fillText(stat.label, 0, 78 * s);
+    // Left accent strip
+    ctx.fillStyle = i % 2 === 0 ? "#c84031" : "#48a29f";
+    ctx.fillRect(-colW * 0.5 + 10 * s, -cardH * 0.5 + 14 * s, 4 * s, cardH - 28 * s);
 
-    ctx.font = `500 ${Math.round(20 * s)}px ${SANS}`;
+    ctx.font = `700 ${Math.round(36 * s)}px ${SERIF}`;
+    ctx.fillStyle = "#f7df99";
+    ctx.fillText(m.num, -colW * 0.5 + 26 * s, -4 * s);
+
+    ctx.font = `600 ${Math.round(16 * s)}px ${SANS}`;
+    ctx.fillStyle = "#ebe2cb";
+    ctx.fillText(m.label, -colW * 0.5 + 26 * s, 21 * s);
+
+    ctx.font = `500 ${Math.round(13 * s)}px ${SANS}`;
     ctx.fillStyle = "#5cc8c2";
-    ctx.fillText(stat.note, 0, 114 * s);
+    ctx.fillText(m.note, -colW * 0.5 + 26 * s, 41 * s);
     ctx.restore();
-  };
+  }
+  ctx.restore();
 }
 
 export function drawFinaleLockup(ctx, w, h, tSec) {
   const s = w / 1920;
-  const local = Math.max(0, tSec - 28.0);
-  const bgAlpha = Math.min(0.95, easeOutCubic(local / 0.55) * 0.95);
+  const local = Math.max(0, tSec - 29.0);
+  const bgAlpha = Math.min(0.95, easeOutCubic(local / 0.42) * 0.95);
 
   ctx.save();
   ctx.fillStyle = `rgba(6, 15, 20, ${bgAlpha.toFixed(3)})`;
   ctx.fillRect(0, 0, w, h);
 
-  if (tSec >= 28.5) {
-    const age = tSec - 28.5;
+  if (tSec >= 29.4) {
+    const age = tSec - 29.4;
     const stampU = Math.min(1, age / 0.24);
-    const stampScale = 1.95 - 0.95 * easeOutCubic(stampU);
-    const fadeTail = tSec > 31.15 ? Math.max(0, 1 - (tSec - 31.15) / 0.85) : 1;
+    const stampScale = 1.92 - 0.92 * easeOutCubic(stampU);
+    const fadeTail = tSec > 31.25 ? Math.max(0, 1 - (tSec - 31.25) / 0.75) : 1;
 
     ctx.save();
     ctx.globalAlpha = fadeTail;
 
-    // 2x2 Carved Cinnabar Imperial Seal ("青绿九州")
     const cx = w * 0.5, cy = h * 0.38;
     ctx.save();
     ctx.translate(cx, cy);
@@ -630,9 +613,8 @@ export function drawFinaleLockup(ctx, w, h, tSec) {
     ctx.fillText("州", 24 * s, 24 * s);
     ctx.restore();
 
-    // Title Lockup rising smoothly after stamp
-    if (age > 0.25) {
-      const tu = easeOutCubic(Math.min(1, (age - 0.25) / 0.65));
+    if (age > 0.22) {
+      const tu = easeOutCubic(Math.min(1, (age - 0.22) / 0.58));
       ctx.globalAlpha = fadeTail * tu;
       ctx.textAlign = "center";
 
@@ -641,7 +623,7 @@ export function drawFinaleLockup(ctx, w, h, tSec) {
       titleGrad.addColorStop(1, "#d9b056");
       ctx.font = `700 ${Math.round(78 * s)}px ${SERIF}`;
       ctx.fillStyle = titleGrad;
-      ctx.fillText("青 绿 九 州", cx, cy + 158 * s + (1 - tu) * 18 * s);
+      ctx.fillText("青 绿 九 州", cx, cy + 158 * s + (1 - tu) * 16 * s);
 
       ctx.font = `600 ${Math.round(20 * s)}px ${MONO}`;
       ctx.fillStyle = "#5cc8c2";
@@ -654,9 +636,8 @@ export function drawFinaleLockup(ctx, w, h, tSec) {
     ctx.restore();
   }
 
-  // Final fade to pure obsidian blackout at 31.3..32.0
-  if (tSec > 31.3) {
-    const ba = Math.min(1, (tSec - 31.3) / 0.7);
+  if (tSec > 31.35) {
+    const ba = Math.min(1, (tSec - 31.35) / 0.65);
     ctx.fillStyle = `rgba(4, 10, 14, ${ba.toFixed(3)})`;
     ctx.fillRect(0, 0, w, h);
   }

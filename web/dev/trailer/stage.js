@@ -1,16 +1,18 @@
-// Multi-renderer 1080p cinema stage: speed-ramped camera dives, live blade lens wipes, 3-way triptych splits & UI showcase.
+// Multi-renderer 1080p cinema stage: log-scale parabolic flight, continuous lens wipes & unfurling triptychs.
 import { makeGrid } from "../../js/hex.js";
 import { Camera } from "../../js/camera.js";
 import { MapRenderer } from "../../js/render/map.js";
 import { LayerRegistry } from "../../js/render/overlays.js";
 import {
-  BEAT_DROPS, CHAPTERS, DURATION_SEC, LENS_WIPES,
-  RAPID_CUTS, STAT_SLAMS, TRIPTYCH_COLS, UI_SHOWCASE, WHIP_CUTS,
+  CLIMAX_PANORAMA, DURATION_SEC, FLIGHT_SEGMENTS, LANDING_BEATS,
+  LENS_GLIDE, LENS_WIPES, MAJOR_DROPS, METRIC_RIBBON,
+  SICHUAN_SWOOP, TRIPTYCH_COLS, UI_SHOWCASE,
 } from "./storyboard.js";
 import {
-  drawBladeEdge, drawColdOpen, drawFinaleLockup, drawGoldDust,
-  drawHeroTitleCard, drawImpactFlashAndRing, drawLetterboxAndFrame,
-  drawRapidCutHud, drawStatSlam, drawTriptychOverlay, drawUiShowcase,
+  drawBladeEdge, drawClimaxMetricRibbon, drawColdOpen, drawFinaleLockup,
+  drawFlightSwoopAura, drawGoldDust, drawHeroTitleCard,
+  drawImpactFlashAndRing, drawLetterboxAndFrame, drawTriptychOverlay,
+  drawUiShowcase, easeOutCubic,
 } from "./overlays.js";
 
 function albersProjectLonLat(lon, lat, proj) {
@@ -28,29 +30,34 @@ function albersProjectLonLat(lon, lat, proj) {
   return [ax - min_x + margin, max_y - ay + margin];
 }
 
-function easeSmooth(u) {
+// Buttery S-curve with fast center velocity & gentle cushioned landing
+function easeSwoop(u) {
   const t = Math.max(0, Math.min(1, u));
-  return t * t * (3 - 2 * t);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-// Fast-in dive -> slow-mo hold -> crisp out ramp
-function speedRamp(u) {
-  const t = Math.max(0, Math.min(1, u));
-  if (t < 0.42) {
-    const p = t / 0.42;
-    return 0.72 * (1 - Math.pow(1 - p, 2.6));
-  }
-  return 0.72 + 0.28 * ((t - 0.42) / 0.58);
+// Continuous dive velocity bell [0..1]
+function bellSpeed(u) {
+  const s = Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+  return s * s;
 }
 
-function computeImpactShake(tSec) {
+function computeCameraShake(tSec) {
   let sx = 0, sy = 0;
-  for (const dt of BEAT_DROPS) {
+  for (const dt of MAJOR_DROPS) {
     const age = tSec - dt;
     if (age >= 0 && age < 0.28) {
-      const mag = (1 - age / 0.28) ** 2 * 9.5;
-      sx += Math.sin(age * 95 + dt * 13) * mag;
-      sy += Math.cos(age * 112 + dt * 7) * mag * 0.8;
+      const mag = (1 - age / 0.28) ** 2 * 8.0;
+      sx += Math.sin(age * 92 + dt * 13) * mag;
+      sy += Math.cos(age * 108 + dt * 7) * mag * 0.8;
+    }
+  }
+  for (const lb of LANDING_BEATS) {
+    const age = tSec - lb;
+    if (age >= 0 && age < 0.20) {
+      const mag = (1 - age / 0.20) ** 2 * 2.6;
+      sx += Math.sin(age * 70 + lb) * mag;
+      sy += Math.cos(age * 82 + lb) * mag;
     }
   }
   return [sx, sy];
@@ -122,7 +129,7 @@ export class TrailerStage {
     }
   }
 
-  _configureSlot(slot, cfg, tSec, ease, zoomMul = 1.0, refDim = "width") {
+  _applyAndDrawSlot(slot, cfg, tSec, u, refDim = "width") {
     slot.state.lensId = cfg.lens || "terrain";
     slot.state.selected = cfg.selected || null;
     slot.state.selectedCell = -1;
@@ -140,9 +147,20 @@ export class TrailerStage {
       ? (slot.canvas.height / 800)
       : (slot.canvas.width / 1280);
 
-    slot.cam.x = x0 + (x1 - x0) * ease;
-    slot.cam.y = y0 + (y1 - y0) * ease;
-    slot.cam.scale = (cfg.camStart.scale + (cfg.camEnd.scale - cfg.camStart.scale) * ease) * pxScale * zoomMul;
+    const e = cfg.mode === "hold" ? Math.max(0, Math.min(1, u)) : easeSwoop(u);
+    slot.cam.x = x0 + (x1 - x0) * e;
+    slot.cam.y = y0 + (y1 - y0) * e;
+
+    const ln0 = Math.log(cfg.camStart.scale);
+    const ln1 = Math.log(cfg.camEnd.scale);
+    let lnS = ln0 + (ln1 - ln0) * e;
+    if (cfg.mode === "swoop" && cfg.arcScale) {
+      const lnArc = Math.log(cfg.arcScale);
+      const midAvg = 0.5 * (ln0 + ln1);
+      const dip = Math.max(0, midAvg - lnArc);
+      lnS -= dip * 4 * e * (1 - e);
+    }
+    slot.cam.scale = Math.exp(lnS) * pxScale;
 
     const r = slot.renderer;
     const zoomDrift = r.snap ? Math.abs(Math.log2(slot.cam.scale / r.snap.scale)) : 99;
@@ -156,28 +174,59 @@ export class TrailerStage {
     const t = Math.max(0, Math.min(DURATION_SEC - 0.001, tSec));
     const { ctx } = this;
     const W = this.canvas.width, H = this.canvas.height;
-    const [sx, sy] = computeImpactShake(t);
+    const [sx, sy] = computeCameraShake(t);
 
     let barRatio = 0.036;
     let frameAlpha = 0.85;
     let dustIntensity = 0.65;
     let coordTelemetry = "";
+    let swoopSpeed = 0;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#061015";
     ctx.fillRect(0, 0, W, H);
 
-    // 1. ACT III: Diagonal Golden Blade Lens Wipes (12.0 - 16.0s)
-    if (t >= 12.0 && t < 16.0) {
+    // 1. Cold Open (0.0 -> 2.0s before map curtain lifts; 2.0 -> 5.0s continues smoothly into Descent)
+    if (t < 2.0) {
+      barRatio = 0.115;
+      frameAlpha = 0.35;
+      drawColdOpen(ctx, W, H, t);
+      coordTelemetry = "INIT · ALBERS EQUAL-AREA PROJECTION";
+    }
+    // 2. Continuous Unbroken Geographic Flight (2.0 -> 16.4s)
+    else if (t < 16.4) {
+      const seg = FLIGHT_SEGMENTS.find((s) => t >= s.t0 && t < s.t1) || FLIGHT_SEGMENTS[FLIGHT_SEGMENTS.length - 1];
+      const u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
+      this._applyAndDrawSlot(this.slotA, seg, t, u);
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.drawImage(this.surfaceA, 0, 0, W, H);
+      ctx.restore();
+
+      if (t < 5.0) {
+        barRatio = 0.115 - Math.max(0, (t - 2.3) / 2.5) * 0.079;
+        frameAlpha = 0.35 + Math.max(0, (t - 2.3) / 2.5) * 0.50;
+        drawColdOpen(ctx, W, H, t);
+        coordTelemetry = "DESCENT · 青绿九州全景俯瞰";
+      } else {
+        if (seg.mode === "swoop") swoopSpeed = bellSpeed(u);
+        if (seg.title) {
+          drawHeroTitleCard(ctx, W, H, seg, u, Boolean(seg.hero));
+        }
+        coordTelemetry = seg.badge || "AERIAL FLIGHT · 一镜纵览九州";
+      }
+    }
+    // 3. Rhythmic Lens-Blade Gallery (16.4 -> 20.4s)
+    else if (t < 20.4) {
       const wipe = LENS_WIPES.find((w) => t >= w.t0 && t < w.t1) || LENS_WIPES[LENS_WIPES.length - 1];
-      const baseChap = CHAPTERS.find((c) => c.id === "lens_glide");
-      const u = (t - baseChap.t0) / (baseChap.t1 - baseChap.t0);
+      const u = (t - LENS_GLIDE.t0) / (LENS_GLIDE.t1 - LENS_GLIDE.t0);
       const localAge = t - wipe.t0;
       const sweepP = Math.max(0, Math.min(1.18, (localAge / wipe.sweepDur) * 1.18));
 
-      this._configureSlot(this.slotA, { ...baseChap, lens: wipe.fromLens }, t, easeSmooth(u));
+      this._applyAndDrawSlot(this.slotA, { ...LENS_GLIDE, mode: "hold", lens: wipe.fromLens }, t, u);
       const slotB = this._ensureSlotB();
-      this._configureSlot(slotB, { ...baseChap, lens: wipe.toLens }, t, easeSmooth(u));
+      this._applyAndDrawSlot(slotB, { ...LENS_GLIDE, mode: "hold", lens: wipe.toLens }, t, u);
 
       ctx.save();
       ctx.translate(sx, sy);
@@ -204,94 +253,92 @@ export class TrailerStage {
       ctx.restore();
       coordTelemetry = "SCANNER · MULTI-LENS WIPE";
     }
-    // 2. ACT IVb: 3-Way Vertical Split-Screen Triptych (18.0 - 20.0s)
-    else if (t >= 18.0 && t < 20.0) {
+    // 4. Continuous Swoop into Sichuan Marching-Ants Spotlight (20.4 -> 21.8s)
+    else if (t < 21.8) {
+      const u = (t - SICHUAN_SWOOP.t0) / (SICHUAN_SWOOP.t1 - SICHUAN_SWOOP.t0);
+      swoopSpeed = bellSpeed(u) * 0.55;
+      this._applyAndDrawSlot(this.slotA, SICHUAN_SWOOP, t, u);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.drawImage(this.surfaceA, 0, 0, W, H);
+      ctx.restore();
+      drawHeroTitleCard(ctx, W, H, SICHUAN_SWOOP, u, false);
+      coordTelemetry = SICHUAN_SWOOP.badge;
+    }
+    // 5. Unfurling Scroll 3-Way Split Screen (21.8 -> 24.0s)
+    else if (t < 24.0) {
       const slots = this._ensureSplitSlots();
       const colW = W / 3;
-      const u = (t - 18.0) / 2.0;
+      const u = (t - 21.8) / 2.2;
+      // Darkened backdrop underneath unfurling columns
+      ctx.fillStyle = "#061015";
+      ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 3; i++) {
         const col = TRIPTYCH_COLS[i];
         if (t < col.enterAt) continue;
-        const punch = 1 + 0.05 * Math.exp(-(t - col.enterAt) * 14);
-        this._configureSlot(slots[i], col, t, easeSmooth(u), punch, "height");
-        ctx.drawImage(slots[i].canvas, i * colW + sx * 0.4, sy * 0.4, colW, H);
+        const unfurl = easeOutCubic(Math.min(1, (t - col.enterAt) / 0.42));
+        this._applyAndDrawSlot(slots[i], { ...col, mode: "hold" }, t, u, "height");
+        ctx.save();
+        ctx.beginPath();
+        const revH = H * unfurl;
+        const yClip = (i % 2 === 0) ? 0 : (H - revH);
+        ctx.rect(i * colW, yClip, colW + 1, revH);
+        ctx.clip();
+        ctx.drawImage(slots[i].canvas, i * colW, 0, colW, H);
+        ctx.restore();
       }
       drawTriptychOverlay(ctx, W, H, TRIPTYCH_COLS, t);
       barRatio = 0.028;
       coordTelemetry = "TRIPTYCH · THREE MEGA-CLUSTERS";
     }
-    // 3. ACT IVa: Rapid Staccato Beat Cuts (16.0 - 18.0s)
-    else if (t >= 16.0 && t < 18.0) {
-      const cut = RAPID_CUTS.find((c) => t >= c.t0 && t < c.t1) || RAPID_CUTS[RAPID_CUTS.length - 1];
-      const u = (t - cut.t0) / (cut.t1 - cut.t0);
-      const punch = 1 + 0.085 * Math.exp(-(t - cut.t0) * 15);
-      this._configureSlot(this.slotA, cut, t, easeSmooth(u), punch);
+    // 6. Floating v3 UI Showcase (24.0 -> 26.2s)
+    else if (t < 26.2) {
+      const u = (t - 24.0) / 2.2;
+      this._applyAndDrawSlot(this.slotA, {
+        mode: "hold", lens: "terrain",
+        layers: { provinces: true, hsr: true, trade: true, wonders: true },
+        camStart: { lon: 109.2, lat: 33.0, scale: 0.33 },
+        camEnd: { lon: 106.8, lat: 34.4, scale: 0.27 },
+      }, t, u);
+      ctx.drawImage(this.surfaceA, 0, 0, W, H);
+      drawUiShowcase(ctx, W, H, this.uiShots, t);
+      barRatio = 0.025;
+      frameAlpha = 0.65;
+      coordTelemetry = "HUD · SONG LACQUERWARE SYSTEM";
+    }
+    // 7. Grand Climax Panorama + Bottom 4-Metric Ribbon (26.2 -> 29.0s)
+    else if (t < 29.0) {
+      const u = (t - CLIMAX_PANORAMA.t0) / (CLIMAX_PANORAMA.t1 - CLIMAX_PANORAMA.t0);
+      this._applyAndDrawSlot(this.slotA, { ...CLIMAX_PANORAMA, mode: "hold" }, t, easeOutCubic(u));
       ctx.save();
       ctx.translate(sx, sy);
       ctx.drawImage(this.surfaceA, 0, 0, W, H);
       ctx.restore();
-      drawRapidCutHud(ctx, W, H, cut, u);
-      barRatio = 0.042;
-      coordTelemetry = `RAPID CUT · ${cut.title}`;
+      drawClimaxMetricRibbon(ctx, W, H, METRIC_RIBBON, t);
+      coordTelemetry = CLIMAX_PANORAMA.badge;
     }
-    // 4. All Other Continuous Acts (I Cold Open, II Landmarks, IVc UI Showcase, V Stats + Climax, VI Finale)
+    // 8. Imperial Seal Finale (29.0 -> 32.0s)
     else {
-      const chap = CHAPTERS.find((c) => t >= c.t0 && t < c.t1) || CHAPTERS[CHAPTERS.length - 1];
-      const u = Math.max(0, Math.min(1, (t - chap.t0) / (chap.t1 - chap.t0)));
-      const ease = chap.speedRamp ? speedRamp(u) : easeSmooth(u);
-
-      if (t >= 1.75) {
-        this._configureSlot(this.slotA, chap, t, ease);
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.drawImage(this.surfaceA, 0, 0, W, H);
-        ctx.restore();
-      }
-
-      if (t < 4.0) {
-        barRatio = 0.115 - Math.max(0, (t - 2.2) / 1.8) * 0.079;
-        frameAlpha = 0.35 + Math.max(0, (t - 2.0) / 2.0) * 0.5;
-        drawColdOpen(ctx, W, H, t);
-        coordTelemetry = "INIT · ALBERS EQUAL-AREA PROJECTION";
-      } else if (t < 12.0) {
-        // Directional whip-pan ghost streaks near 8.0s & 10.0s transitions
-        for (const wc of WHIP_CUTS) {
-          const dist = Math.abs(t - wc);
-          if (dist < 0.14) {
-            ctx.save();
-            ctx.globalAlpha = (1 - dist / 0.14) * 0.42;
-            ctx.drawImage(this.surfaceA, (t < wc ? -70 : 70) * (1 - dist / 0.14), 0, W, H);
-            ctx.restore();
-          }
-        }
-        drawHeroTitleCard(ctx, W, H, chap, u, chap.id === "pano");
-        coordTelemetry = chap.badge || "PANORAMA · 青绿九州";
-      } else if (t >= 20.0 && t < 22.0) {
-        barRatio = 0.025;
-        frameAlpha = 0.65;
-        drawUiShowcase(ctx, W, H, this.uiShots, t);
-        coordTelemetry = "HUD · SONG LACQUERWARE SYSTEM";
-      } else if (t >= 22.0 && t < 24.0) {
-        const stat = STAT_SLAMS.find((s) => t >= s.t0 && t < s.t1) || STAT_SLAMS[STAT_SLAMS.length - 1];
-        const su = (t - stat.t0) / (stat.t1 - stat.t0);
-        drawStatSlam(ctx, W, H, stat)(su);
-        barRatio = 0.048;
-        coordTelemetry = "METRICS · NATIONAL & COUNTY AUDIT";
-      } else if (t >= 24.0 && t < 28.0) {
-        barRatio = 0.036;
-        drawHeroTitleCard(ctx, W, H, chap, u, true);
-        coordTelemetry = chap.badge || "CLIMAX · 九州宏图";
-      } else if (t >= 28.0) {
-        barRatio = 0.045 + Math.min(0.06, ((t - 28.0) / 4.0) * 0.06);
-        frameAlpha = Math.max(0, 1 - (t - 30.8) / 1.1);
-        dustIntensity = Math.max(0.15, 0.9 - (t - 28.5) * 0.22);
-        drawFinaleLockup(ctx, W, H, t);
-        coordTelemetry = "";
-      }
+      const u = (t - 29.0) / 3.0;
+      this._applyAndDrawSlot(this.slotA, {
+        mode: "hold", lens: "terrain",
+        layers: { provinces: true, hsr: true, trade: true, wonders: true },
+        camStart: { lon: 104.8, lat: 35.5, scale: 0.22 },
+        camEnd: { lon: 104.2, lat: 35.8, scale: 0.20 },
+      }, t, u);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.drawImage(this.surfaceA, 0, 0, W, H);
+      ctx.restore();
+      barRatio = 0.040 + Math.min(0.06, u * 0.06);
+      frameAlpha = Math.max(0, 1 - (t - 30.9) / 1.0);
+      dustIntensity = Math.max(0.15, 0.9 - Math.max(0, t - 29.4) * 0.25);
+      drawFinaleLockup(ctx, W, H, t);
     }
 
+    drawFlightSwoopAura(ctx, W, H, swoopSpeed);
     drawGoldDust(ctx, W, H, t, dustIntensity);
-    drawImpactFlashAndRing(ctx, W, H, t, BEAT_DROPS);
+    drawImpactFlashAndRing(ctx, W, H, t, MAJOR_DROPS);
     drawLetterboxAndFrame(ctx, W, H, barRatio, frameAlpha, t, coordTelemetry);
   }
 }
