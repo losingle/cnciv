@@ -41,7 +41,7 @@ class CheckerTests(unittest.TestCase):
                 "fields": ["prov_adcode", "gdp_100m", "p1_100m", "p2_100m", "p3_100m"],
                 "columns": {"prov_adcode": ["110000"], "gdp_100m": [100.0], "p1_100m": [10.0], "p2_100m": [30.0], "p3_100m": [60.0]},
             }), encoding="utf-8")
-            (td / "lenses.json").write_text(json.dumps({"count": 18, "lenses": [{"id": "x", "values": [1] * n}] * 18}), encoding="utf-8")
+            (td / "lenses.json").write_text(json.dumps({"count": 26, "groups": [{"id": "g"}] * 7, "lenses": [{"id": "x", "values": [1] * n}] * 26}), encoding="utf-8")
             for fn in ("nation.json", "resources.json", "infrastructure.json", "wonders.json", "projects.json", "trade.json", "districts.json", "citizens.json", "sources.json"):
                 (td / fn).write_text("{}", encoding="utf-8")
             res = run_checks(td)

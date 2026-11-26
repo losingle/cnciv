@@ -308,19 +308,20 @@ async function main() {
     await cdp.evalAsync(`(async () => {
       await document.fonts.ready;
       for (let i = 0; i < 60; i++) {
-        const ov = document.getElementById('loadingOverlay');
-        if (!ov || getComputedStyle(ov).display === 'none' || getComputedStyle(ov).opacity === '0') break;
+        const ov = document.getElementById('loadingCurtain');
+        if (window.CNCIV && (!ov || ov.classList.contains('done') || getComputedStyle(ov).opacity === '0')) break;
         await new Promise(r => setTimeout(r, 150));
       }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 300));
       return true;
     })()`);
 
     await cdp.evalAsync(`(async () => {
       document.getElementById('lensPillBtn')?.click();
       window.CNCIV?.setLens('gdp_per_capita');
+      window.CNCIV?.setBrushRange([7.5, 22.0]);
       window.CNCIV?.selectProvince('510000');
-      await new Promise(r => setTimeout(r, 480));
+      await new Promise(r => setTimeout(r, 950));
     })()`);
     const s1 = await cdp.send("Page.captureScreenshot", { format: "png" });
     await fsp.writeFile(path.join(uiDir, "panels.png"), Buffer.from(s1.data, "base64"));
@@ -333,8 +334,7 @@ async function main() {
     await fsp.writeFile(path.join(uiDir, "advisors.png"), Buffer.from(s2.data, "base64"));
 
     await cdp.evalAsync(`(async () => {
-      document.getElementById('closeAdvisorsBtn')?.click();
-      document.querySelector('#advisorsModal .modal-close')?.click();
+      document.querySelector('[data-close-modal]')?.click();
       window.CNCIV?.openCityView('310000');
       await new Promise(r => setTimeout(r, 320));
     })()`);

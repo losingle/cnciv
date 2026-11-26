@@ -45,6 +45,7 @@ export function initTooltip(el, app) {
         html += `<div class="tt-row"><span class="tt-k">所属省区</span><span class="tt-v">${esc(prov.name)}</span></div>`;
         if (co) {
           html += `<div class="tt-row"><span class="tt-k">估算 GDP / 人口</span><span class="tt-v">${money(co.gdp_100m * 1e8, !!co.gdp_estimated)} · ≈${compact(co.pop)}</span></div>`;
+          html += `<div class="tt-row"><span class="tt-k">文明指数 / 全国位次</span><span class="tt-v">${co.civ_score != null ? `${co.civ_score.toFixed(1)} 分` : "–"} · GDP #${co.gdp_rank_nat ?? "–"}</span></div>`;
         }
         html += `<div class="tt-row"><span class="tt-k">地貌与高程</span><span class="tt-v">${esc(relName)} · ${esc(covName)} (${world.elev[cell]}m)</span></div>`;
 

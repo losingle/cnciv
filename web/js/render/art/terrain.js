@@ -283,20 +283,15 @@ export function drawGroundLayer(ctx, view, grid, world, waterGeo, geo, rPx, lens
         const val = lens.values[idx];
         const t = normFn(lens, val);
         if (t == null) {
-          ctx.fillStyle = "#1b2e33";
+          ctx.fillStyle = "#16262b";
         } else {
           const col = rampColor(stops, t);
           const dimmed =
             (brush && (val == null || val < brush[0] || val > brush[1])) ||
             (hlCells && hlCells.size > 0 && !hlCells.has(idx));
-          ctx.fillStyle = css(dimmed ? mix(col, [18, 30, 34], 0.72) : col);
+          ctx.fillStyle = css(dimmed ? mix(col, [10, 18, 24], 0.80) : col);
         }
         ctx.fill();
-        if (hlCells && hlCells.has(idx)) {
-          ctx.strokeStyle = "rgba(246, 222, 148, 0.9)";
-          ctx.lineWidth = Math.max(1.5, R * 0.08);
-          ctx.stroke();
-        }
         continue;
       }
 

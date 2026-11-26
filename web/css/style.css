@@ -99,6 +99,7 @@ html, body, #app {
 .grp-ico { width: 13px; height: 13px; color: var(--gold); opacity: 0.92; }
 .kl-ico { width: 13px; height: 13px; opacity: 0.92; }
 .pill-ico { width: 12px; height: 12px; }
+.ql-ico { width: 12.5px; height: 12.5px; opacity: 0.92; }
 
 /* Sovereign Search Input */
 .search-wrap { position: relative; flex: 1; min-width: 170px; max-width: 245px; }
@@ -168,18 +169,91 @@ html, body, #app {
 .hud-btn.hud-icon-only:hover { color: var(--gold-bright); }
 .hud-btn svg { width: 13.5px; height: 13.5px; }
 
-/* Floating Collapsed Lens Pill (top-left on map canvas) */
-.lens-float-pill {
+/* Floating Collapsed Lens Pill & Quick-Lens Bar (top-left on map canvas) */
+.lens-top-float {
   position: fixed; top: 62px; left: 16px; z-index: 24;
-  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px;
-  background: rgba(11, 22, 27, 0.88); backdrop-filter: blur(10px);
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: transform .18s ease, opacity .18s ease;
+}
+body.lens-open .lens-top-float { opacity: 0; transform: translateX(-14px); pointer-events: none; }
+.lens-float-pill {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; flex-shrink: 0; white-space: nowrap;
+  background: rgba(11, 22, 27, 0.90); backdrop-filter: blur(10px);
   border: 1px solid var(--border-strong); border-radius: 6px;
   box-shadow: 0 8px 22px rgba(3, 8, 12, 0.55), var(--inner-gloss);
-  color: var(--ink); cursor: pointer; font-size: 12px;
-  transition: transform .18s ease, opacity .18s ease, border-color .15s;
+  color: var(--ink); cursor: pointer; font-size: 12px; transition: border-color .15s;
 }
 .lens-float-pill:hover { border-color: var(--gold-bright); }
-body.lens-open .lens-float-pill { opacity: 0; transform: translateX(-14px); pointer-events: none; }
+.quick-lens-bar {
+  display: inline-flex; align-items: center; height: 32px; overflow: hidden; flex-shrink: 0;
+  background: rgba(10, 20, 25, 0.84); backdrop-filter: blur(10px);
+  border: 1px solid rgba(214, 177, 98, 0.30); border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(3, 8, 12, 0.45), var(--inner-gloss);
+}
+.ql-btn {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  height: 100%; padding: 0 9px; border: none; border-right: 1px solid rgba(214, 177, 98, 0.14);
+  background: transparent; color: var(--ink-dim); font-size: 11px; cursor: pointer;
+  white-space: nowrap; transition: background .14s, color .14s;
+}
+.ql-btn:last-child { border-right: none; }
+.ql-btn:hover { background: rgba(214, 177, 98, 0.10); color: var(--ink); }
+.ql-btn.active { background: rgba(72, 162, 159, 0.24); color: var(--gold-bright); font-weight: 600; }
+
+/* Floating Interactive Lens Card (bottom-right above South China Sea Inset when Left Drawer closed) */
+.floating-lens-card {
+  position: fixed; right: 14px; bottom: 236px; width: 292px; z-index: 24;
+  padding: 11px 13px; background: rgba(9, 19, 24, 0.94); backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  box-shadow: 0 18px 44px rgba(2, 7, 10, 0.72), var(--inner-gloss);
+  transition: right .26s cubic-bezier(0.22, 1, 0.36, 1), bottom .22s ease;
+}
+body.lens-open .floating-lens-card { display: none; }
+body.inspector-open:not(.lens-open) .floating-lens-card { right: 366px; bottom: 280px; }
+.fl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.fl-title-row { display: inline-flex; align-items: center; gap: 7px; }
+.fl-title-row strong { font-family: var(--font-serif); font-size: 15px; color: var(--gold-bright); }
+.fl-desc { font-size: 11px; color: var(--ink-dim); line-height: 1.42; margin-bottom: 7px; }
+.fl-pol {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10.6px; margin-top: 5px;
+  padding: 2px 7px; border-radius: 4px; font-weight: 600;
+}
+.fl-pol.good { color: #7be2ab; background: rgba(45, 165, 108, 0.14); border: 1px solid rgba(45, 165, 108, 0.32); }
+.fl-pol.warn { color: #f28e7e; background: rgba(198, 61, 45, 0.16); border: 1px solid rgba(198, 61, 45, 0.36); }
+.fl-pol.neutral { color: var(--gold-bright); background: rgba(214, 177, 98, 0.11); border: 1px solid rgba(214, 177, 98, 0.25); }
+.fl-telemetry {
+  margin-top: 6px; font-size: 11px; color: #f2e8cf;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.fl-actions { display: flex; gap: 6px; margin-top: 6px; }
+.fl-btn {
+  flex: 1; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+  background: rgba(214, 177, 98, 0.10); border: 1px solid var(--border); color: var(--gold-bright);
+}
+.fl-btn:hover { border-color: var(--gold-bright); background: rgba(214, 177, 98, 0.20); }
+.fl-btn.danger { background: var(--cinnabar-bg); border-color: rgba(198, 61, 45, 0.48); color: #f6bfb6; }
+
+/* Compare Floating Tray & Inspector Compare Strip */
+.compare-tray {
+  position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 25;
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+  background: rgba(11, 22, 27, 0.94); border: 1px solid var(--gold); border-radius: 99px;
+  box-shadow: 0 8px 26px rgba(2, 7, 10, 0.72), var(--inner-gloss); font-size: 11.5px; color: var(--ink);
+}
+.cmp-modal-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+.cmp-tug-row { margin-bottom: 8px; }
+.cmp-tug-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; }
+.cmp-tug-bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.06); }
+.rank-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 10px;
+  background: rgba(214, 177, 98, 0.14); border: 1px solid rgba(214, 177, 98, 0.34); color: var(--gold-bright);
+}
+.trade-partner-btn {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 8px;
+  border-radius: 4px; background: rgba(72, 162, 159, 0.14); border: 1px solid rgba(72, 162, 159, 0.32);
+  color: #cbe9e7; cursor: pointer; transition: all .13s;
+}
+.trade-partner-btn:hover { background: rgba(72, 162, 159, 0.28); border-color: var(--gold); }
 .lens-pill-gem {
   width: 7px; height: 7px; transform: rotate(45deg);
   background: linear-gradient(135deg, #f5db94, #48a29f);

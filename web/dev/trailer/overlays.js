@@ -473,15 +473,15 @@ export function drawUiShowcase(ctx, w, h, shots, tSec) {
     );
     drawHeroTitleCard(ctx, w, h, {
       badge: "UI · 御制宋画鎏金漆器",
-      title: "四栏零重叠 · 十八滤镜实时刷选",
-      sub: "全景舆图、方志详查司、省市县三级指标与南海十段线同屏优雅联动",
+      title: "四栏零重叠 · 二十六滤镜实时刷选",
+      sub: "省域鎏金浮雕聚光、底栏浮窗直方图、方志详查司与南海十段线同屏优雅联动",
     }, u);
   } else {
     const u = (tSec - 25.1) / 1.1;
     const e = easeOutCubic(Math.min(1, u * 2.6));
     const alpha = Math.min(1, u * 4.5) * Math.min(1, (1 - u) * 4.8 + 0.15);
     drawShowcaseCard(
-      ctx, shots?.advisors, "内阁九部政要",
+      ctx, shots?.advisors, "内阁九部政要 · 64 微观维度",
       w * 0.36 - (1 - e) * 48 * s, h * 0.38,
       960 * s, 540 * s, u * 1.1, alpha * 0.94, s
     );
@@ -491,9 +491,9 @@ export function drawUiShowcase(ctx, w, h, shots, tSec) {
       980 * s, 551 * s, u * 1.25 - 0.15, alpha, s
     );
     drawHeroTitleCard(ctx, w, h, {
-      badge: "ANALYTICS · 政要榜与城廓志",
-      title: "内阁九部政要 · 城邑天际线 · 区县探索器",
-      sub: "34 省政要榜 · 370 城功能区与工种分解 · 2,875 区县散点双向框选",
+      badge: "ANALYTICS · 双域对比 · 政要榜 · 城廓志",
+      title: "双域文明对比镜 · 内阁九部 · 城邑天际线",
+      sub: "34 省政要榜 · 370 城功能区与工种分解 · 2,875 区县 64 字段散点双向框选",
     }, u);
   }
   ctx.restore();
@@ -631,7 +631,7 @@ export function drawFinaleLockup(ctx, w, h, tSec) {
 
       ctx.font = `500 ${Math.round(24 * s)}px ${SANS}`;
       ctx.fillStyle = "#dfd5bc";
-      ctx.fillText("34 省区  ·  370 地市  ·  2,875 区县  ·  18 专题滤镜  ·  零依赖开源可复现", cx, cy + 258 * s);
+      ctx.fillText("34 省区  ·  370 地市  ·  2,875 区县  ·  26 专题滤镜  ·  零依赖开源可复现", cx, cy + 258 * s);
     }
     ctx.restore();
   }

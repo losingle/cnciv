@@ -12,6 +12,8 @@ import { initMinimap } from "./ui/minimap.js";
 import { initTooltip } from "./ui/tooltip.js";
 import { renderYieldReportModal } from "./ui/yieldReport.js";
 import { renderPediaModal } from "./ui/pedia.js";
+import { renderCompareModal, getEntityProfile } from "./ui/compare.js";
+import { esc } from "./format.js";
 import { renderHelpModal } from "./app/help.js";
 import { createPublicApi } from "./app/api.js";
 import { readUrlState, writeUrlState } from "./app/urlstate.js";
@@ -42,8 +44,12 @@ async function boot() {
     brushRange: null,
     highlightCells: null,
     hoverCell: -1,
+    hoverCityAdcode: null,
     selectedCell: -1,
     selected: null,
+    clickPulse: null,
+    compareSel: null,
+    comparePending: null,
   };
 
   const mapCanvas = document.getElementById("mapCanvas");
@@ -60,6 +66,42 @@ async function boot() {
   const scaleLabelEl = document.getElementById("scaleLabel");
   const scaleLineEl = document.getElementById("scaleLine");
   const lensPillText = document.getElementById("lensPillText");
+  const compareTrayEl = document.getElementById("compareTray");
+
+  function syncCompareTray() {
+    if (!compareTrayEl) return;
+    if (state.comparePending) {
+      const { kind, id } = state.comparePending;
+      const prof = getEntityProfile(kind, id, data);
+      const kindLbl = kind === "province" ? "省区" : kind === "city" ? "城邑" : "区县";
+      compareTrayEl.classList.remove("hidden");
+      compareTrayEl.innerHTML = `
+        <span>已锁定对比基准 <strong style="color:#e8c25a">${esc(prof?.shortName || id)}</strong> — 请点选地图另一${kindLbl}</span>
+        <button class="fl-btn" id="cmpTrayQuickBtn" style="flex:0 0 auto;padding:2px 9px">直接进入对比</button>
+        <button class="fl-btn danger" id="cmpTrayClearBtn" style="flex:0 0 auto;padding:2px 9px">取消</button>
+      `;
+      compareTrayEl.querySelector("#cmpTrayQuickBtn")?.addEventListener("click", () => app.openCompare(kind, id));
+      compareTrayEl.querySelector("#cmpTrayClearBtn")?.addEventListener("click", () => app.clearCompare());
+      return;
+    }
+    if (state.compareSel?.length === 2) {
+      const pA = getEntityProfile(state.compareSel[0].kind, state.compareSel[0].id, data);
+      const pB = getEntityProfile(state.compareSel[1].kind, state.compareSel[1].id, data);
+      compareTrayEl.classList.remove("hidden");
+      compareTrayEl.innerHTML = `
+        <span>双域连线：<strong style="color:#e8c25a">${esc(pA?.shortName || "")}</strong> ⇄ <strong style="color:#5cc8c2">${esc(pB?.shortName || "")}</strong></span>
+        <button class="fl-btn" id="cmpTrayOpenBtn" style="flex:0 0 auto;padding:2px 9px">打开雷达对比</button>
+        <button class="fl-btn danger" id="cmpTrayClearBtn" style="flex:0 0 auto;padding:2px 9px">清除连线</button>
+      `;
+      compareTrayEl.querySelector("#cmpTrayOpenBtn")?.addEventListener("click", () =>
+        app.openCompare(state.compareSel[0].kind, state.compareSel[0].id, state.compareSel[1].id)
+      );
+      compareTrayEl.querySelector("#cmpTrayClearBtn")?.addEventListener("click", () => app.clearCompare());
+      return;
+    }
+    compareTrayEl.classList.add("hidden");
+    compareTrayEl.innerHTML = "";
+  }
 
   function updateScaleBar() {
     if (!scaleLabelEl || !scaleLineEl) return;
@@ -112,9 +154,11 @@ async function boot() {
       scheduleUrlSync();
     },
 
-    flyToCell(cell, targetZoomKmScale = 1.65) {
+    flyToCell(cell, targetZoomKmScale = 1.65, exact = false) {
       if (cell < 0 || cell >= grid.size) return;
-      cam.flyTo(grid.cx(cell), grid.cy(cell), Math.max(cam.scale, targetZoomKmScale), 720);
+      const targetS = exact ? targetZoomKmScale : Math.max(cam.scale, targetZoomKmScale);
+      const shiftX = document.body.classList.contains("inspector-open") ? 172 / targetS : 0;
+      cam.flyTo(grid.cx(cell) + shiftX, grid.cy(cell), targetS, 720);
       renderer.requestDraw();
       scheduleUrlSync();
     },
@@ -132,6 +176,7 @@ async function boot() {
     setBrushRange(range, redrawLegend = true) {
       state.brushRange = range;
       if (redrawLegend) lensPanel.update();
+      else lensPanel.updateBrush();
       renderer.requestDraw(true);
     },
 
@@ -149,26 +194,29 @@ async function boot() {
 
     selectEntity(kind, id, fly = true, item = null) {
       state.selected = { kind, id, item };
-      if (kind === "county") {
-        const co = data.countyByAd.get(id);
-        state.selectedCell = co?.cell ?? -1;
-        if (fly && co) app.flyToCell(co.cell, 2.2);
-      } else if (kind === "city") {
-        const c = data.cityByAd.get(id);
-        state.selectedCell = c?.cell ?? -1;
-        if (fly && c) app.flyToCell(c.cell, 1.65);
-      } else if (kind === "province") {
-        const p = data.provByAd.get(id);
-        state.selectedCell = p?.center_cell ?? -1;
-        if (fly && p) {
-          const targetS = p.area_km2 > 900000 ? 0.34 : p.area_km2 > 300000 ? 0.48 : p.area_km2 > 80000 ? 0.72 : 1.3;
-          app.flyToCell(p.center_cell, targetS);
-        }
-      } else if (item) {
-        state.selectedCell = item.cell ?? -1;
-        if (fly && item.cell != null) app.flyToCell(item.cell, 1.85);
-      }
+      if (kind === "county") state.selectedCell = data.countyByAd.get(id)?.cell ?? -1;
+      else if (kind === "city") state.selectedCell = data.cityByAd.get(id)?.cell ?? -1;
+      else if (kind === "province") state.selectedCell = data.provByAd.get(id)?.center_cell ?? -1;
+      else if (item) state.selectedCell = item.cell ?? -1;
       infoPanel.update();
+
+      if (fly) {
+        if (kind === "county") {
+          const co = data.countyByAd.get(id);
+          if (co) app.flyToCell(co.cell, 2.2);
+        } else if (kind === "city") {
+          const c = data.cityByAd.get(id);
+          if (c) app.flyToCell(c.cell, 1.65, true);
+        } else if (kind === "province") {
+          const p = data.provByAd.get(id);
+          if (p) {
+            const targetS = p.area_km2 > 900000 ? 0.34 : p.area_km2 > 300000 ? 0.48 : p.area_km2 > 80000 ? 0.72 : 1.3;
+            app.flyToCell(p.center_cell, targetS, true);
+          }
+        } else if (item?.cell != null) {
+          app.flyToCell(item.cell, 1.85);
+        }
+      }
       renderer.requestDraw();
       writeUrlState(state, cam);
     },
@@ -212,6 +260,44 @@ async function boot() {
 
     openPedia() { app.showModal(renderPediaModal(data)); },
     openHelp() { app.showModal(renderHelpModal()); },
+    openCompare(kind = "city", idA, idB) {
+      state.comparePending = null;
+      syncCompareTray();
+      const modal = renderCompareModal(kind, idA, idB, data);
+      app.showModal(modal.html, modal.mount);
+    },
+    pinCompare(kind, id) {
+      if (state.comparePending && state.comparePending.kind === kind && state.comparePending.id !== id) {
+        app.openCompare(kind, state.comparePending.id, id);
+        return;
+      }
+      state.comparePending = { kind, id };
+      syncCompareTray();
+    },
+    focusComparePair(kind, idA, idB) {
+      state.comparePending = null;
+      state.compareSel = [{ kind, id: idA }, { kind, id: idB }];
+      state.selected = null;
+      state.selectedCell = -1;
+      infoPanel.update();
+      syncCompareTray();
+      const pA = getEntityProfile(kind, idA, data);
+      const pB = getEntityProfile(kind, idB, data);
+      if (pA && pB && pA.cell >= 0 && pB.cell >= 0) {
+        const ax = grid.cx(pA.cell), ay = grid.cy(pA.cell);
+        const bx = grid.cx(pB.cell), by = grid.cy(pB.cell);
+        const span = Math.max(220, Math.hypot(bx - ax, by - ay));
+        const targetScale = cam.clampScale(Math.min(cam.w * 0.54, cam.h * 0.54) / span);
+        cam.flyTo((ax + bx) * 0.5, (ay + by) * 0.5, targetScale, 720);
+      }
+      renderer.requestDraw();
+    },
+    clearCompare() {
+      state.comparePending = null;
+      state.compareSel = null;
+      syncCompareTray();
+      renderer.requestOverlay();
+    },
     exportPng() { exportMapPng(renderer); },
   };
 
@@ -260,7 +346,17 @@ async function boot() {
     scheduleUrlSync();
   });
 
-  // Controls: Smooth Drag Pan, Damped Cursor-Zoom, DblClick Zoom & WASD
+  function findBannerHit(sx, sy) {
+    const boxes = renderer.bannerHitBoxes;
+    if (!boxes?.length) return null;
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const b = boxes[i];
+      if (sx >= b.x0 && sx <= b.x1 && sy >= b.y0 && sy <= b.y1) return b;
+    }
+    return null;
+  }
+
+  // Controls: Smooth Drag Pan, Damped Cursor-Zoom, Banner Hover/Click & Zoom-Aware Drill-Down
   let dragging = false, moved = false, lastX = 0, lastY = 0;
   mapCanvas.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
@@ -275,6 +371,7 @@ async function boot() {
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       if (Math.hypot(dx, dy) > 3) moved = true;
+      mapCanvas.style.cursor = "grabbing";
       cam.panBy(dx, dy);
       lastX = e.clientX;
       lastY = e.clientY;
@@ -282,44 +379,127 @@ async function boot() {
       return;
     }
     if (e.target !== mapCanvas) {
+      if (state.hoverCityAdcode !== null) {
+        state.hoverCityAdcode = null;
+        renderer.requestOverlay();
+      }
+      mapCanvas.style.cursor = "";
       tooltipCtrl.hide();
       return;
     }
     const rect = mapCanvas.getBoundingClientRect();
-    const [wx, wy] = cam.toWorld(e.clientX - rect.left, e.clientY - rect.top);
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const hit = findBannerHit(sx, sy);
+    if (hit) {
+      mapCanvas.style.cursor = "pointer";
+      if (state.hoverCityAdcode !== hit.adcode || state.hoverCell !== hit.cell) {
+        state.hoverCityAdcode = hit.adcode;
+        state.hoverCell = hit.cell;
+        renderer.requestOverlay();
+      }
+      tooltipCtrl.show(e.clientX, e.clientY, hit.cell);
+      return;
+    }
+    let needOverlay = false;
+    if (state.hoverCityAdcode !== null) {
+      state.hoverCityAdcode = null;
+      needOverlay = true;
+    }
+    const [wx, wy] = cam.toWorld(sx, sy);
     const cell = grid.cellAt(wx, wy);
+    mapCanvas.style.cursor = (cell >= 0 && data.world.owner[cell] >= 0) ? "pointer" : "grab";
     if (cell !== state.hoverCell) {
       state.hoverCell = cell;
-      renderer.requestOverlay();
+      needOverlay = true;
     }
+    if (needOverlay) renderer.requestOverlay();
     tooltipCtrl.show(e.clientX, e.clientY, cell);
   });
 
   window.addEventListener("mouseup", (e) => {
     if (!dragging) return;
     dragging = false;
+    mapCanvas.style.cursor = "";
     if (moved) {
       writeUrlState(state, cam);
       return;
     }
     if (e.target !== mapCanvas) return;
     const rect = mapCanvas.getBoundingClientRect();
-    const [wx, wy] = cam.toWorld(e.clientX - rect.left, e.clientY - rect.top);
-    const cell = grid.cellAt(wx, wy);
-    if (cell < 0 || data.world.owner[cell] < 0) {
-      app.clearSelection();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const [wx, wy] = cam.toWorld(sx, sy);
+
+    state.clickPulse = { wx, wy, ts: performance.now() };
+    renderer.requestOverlay();
+
+    const hit = findBannerHit(sx, sy);
+    if (hit) {
+      if (state.comparePending) {
+        if (state.comparePending.kind === "city" && state.comparePending.id !== hit.adcode) {
+          app.openCompare("city", state.comparePending.id, hit.adcode);
+          return;
+        }
+        if (state.comparePending.kind === "province") {
+          const cObj = data.cityByAd.get(hit.adcode);
+          if (cObj && cObj.prov_adcode !== state.comparePending.id) {
+            app.openCompare("province", state.comparePending.id, cObj.prov_adcode);
+            return;
+          }
+        }
+      }
+      app.selectEntity("city", hit.adcode, false);
       return;
     }
 
-    const citiesHere = data.atCell.cities.get(cell);
+    const cell = grid.cellAt(wx, wy);
+    if (cell < 0 || data.world.owner[cell] < 0) {
+      app.clearSelection();
+      if (state.compareSel) app.clearCompare();
+      return;
+    }
+
+    const p = data.provinces[data.world.owner[cell]];
     const ci = data.world.county[cell];
-    if (citiesHere?.length && cam.scale < 1.05) {
-      app.selectEntity("city", citiesHere[0].adcode, false);
-    } else if (ci >= 0 && data.counties[ci]) {
-      app.selectEntity("county", data.counties[ci].adcode, false);
+    const co = ci >= 0 ? data.counties[ci] : null;
+    const citiesHere = data.atCell.cities.get(cell);
+    const cityAd = citiesHere?.[0]?.adcode || co?.city_adcode;
+
+    if (state.comparePending) {
+      const pk = state.comparePending.kind;
+      const targetId = pk === "province" ? p?.adcode : pk === "city" ? cityAd : co?.adcode;
+      if (targetId && targetId !== state.comparePending.id) {
+        app.openCompare(pk, state.comparePending.id, targetId);
+        return;
+      }
+    }
+
+    if (cam.scale * grid.R >= 10) {
+      const wonder = data.atCell.wonders.get(cell)?.[0];
+      if (wonder) { app.selectEntity("wonder", wonder.id, false, wonder); return; }
+      const proj = data.atCell.projects.get(cell)?.[0];
+      if (proj) { app.selectEntity("project", proj.id, false, proj); return; }
+    }
+
+    if (cam.scale < 0.62) {
+      if (state.selected?.kind === "province" && state.selected.id === p?.adcode && (cityAd || co)) {
+        app.selectEntity(cityAd ? "city" : "county", cityAd || co.adcode, false);
+      } else if (p) {
+        app.selectEntity("province", p.adcode, false);
+      }
+    } else if (cam.scale < 1.35) {
+      if (state.selected?.kind === "city" && state.selected.id === cityAd && co) {
+        app.selectEntity("county", co.adcode, false);
+      } else if (cityAd) {
+        app.selectEntity("city", cityAd, false);
+      } else if (p) {
+        app.selectEntity("province", p.adcode, false);
+      }
     } else {
-      const p = data.provinces[data.world.owner[cell]];
-      if (p) app.selectEntity("province", p.adcode, false);
+      if (co) app.selectEntity("county", co.adcode, false);
+      else if (cityAd) app.selectEntity("city", cityAd, false);
+      else if (p) app.selectEntity("province", p.adcode, false);
     }
   });
 
@@ -400,9 +580,11 @@ async function boot() {
     else if (k === "c") app.openCityView();
     else if (k === "q") app.openAdvisors("hubu");
     else if (k === "e") app.openAdvisors("explorer");
+    else if (k === "v") app.openCompare("city");
     else if (k === "r") app.resetCamera();
     else if (k === "escape") {
       if (!modalRoot.classList.contains("hidden")) app.closeModal();
+      else if (state.comparePending || state.compareSel) app.clearCompare();
       else app.clearSelection();
     }
   });
@@ -426,6 +608,7 @@ async function boot() {
     if (cam.moving) {
       cam.step(dt);
       renderer.requestDraw();
+      if (!cam.moving) scheduleUrlSync();
     }
     if (renderer.dirty || renderer.overlayDirty) {
       renderer.draw(false, ts);
@@ -435,7 +618,7 @@ async function boot() {
       renderer.draw(true, ts);
       minimapCtrl.draw();
       updateScaleBar();
-    } else if (state.selected) {
+    } else if (state.selected || state.compareSel || (state.clickPulse && ts - state.clickPulse.ts < 580)) {
       renderer.drawOverlay(ts);
     }
     requestAnimationFrame(frame);

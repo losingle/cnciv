@@ -18,6 +18,12 @@ export function initInfoPanel(el, app) {
     el.querySelectorAll("[data-open-cityview]").forEach((n) =>
       n.addEventListener("click", () => app.openCityView(n.dataset.openCityview))
     );
+    el.querySelectorAll("[data-compare-add]").forEach((n) =>
+      n.addEventListener("click", () => app.pinCompare(n.dataset.compareKind, n.dataset.compareAdd))
+    );
+    el.querySelectorAll("[data-compare-open]").forEach((n) =>
+      n.addEventListener("click", () => app.openCompare(n.dataset.compareKind, n.dataset.compareOpen))
+    );
     el.querySelectorAll("[data-switch-kind]").forEach((n) =>
       n.addEventListener("click", () => {
         const k = n.dataset.switchKind;

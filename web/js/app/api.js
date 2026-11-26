@@ -21,6 +21,21 @@ export function createPublicApi(app) {
     setLens(lensId) {
       app.selectLens(lensId);
     },
+    setBrushRange(range) {
+      app.setBrushRange(range, true);
+    },
+    getLensCount() {
+      return app.data.lenses.length;
+    },
+    openCompare(kind = "city", idA, idB) {
+      app.openCompare(kind, idA, idB);
+    },
+    focusComparePair(kind, idA, idB) {
+      app.focusComparePair(kind, idA, idB);
+    },
+    clearSelection() {
+      app.clearSelection();
+    },
     selectCounty(adcodeOrIdx) {
       app.focusCounty(adcodeOrIdx);
     },

@@ -1,50 +1,72 @@
-// 舆图探索器 (Interactive Multi-Scale Explorer): Switch between 34 Provinces, 360+ Cities & 2,844+ Counties,
+// 舆图探索器 (Interactive Multi-Scale Explorer): Switch between 34 Provinces, 370 Cities & 2,875 Counties,
 // with Canvas 2D scatter plot drag-box brushing linked two-way to the map hex highlights & sortable table!
 import { compact, esc, money } from "../../../format.js";
+import { getEntityProfile } from "../../../ui/compare.js";
 import { renderSortableTable } from "../core/table.js";
 
 const METRICS = [
-  { key: "gdp_100m", label: "GDP (亿元)", fmt: (v) => `${(v || 0).toFixed(1)}亿`, logDefault: true },
+  { key: "gdp_100m", label: "GDP (亿元)", fmt: (v) => (v != null ? `${v.toFixed(1)}亿` : "–"), logDefault: true },
   { key: "pop", label: "常住人口", fmt: (v) => compact(v), logDefault: true },
-  { key: "gdp_per_capita", label: "人均 GDP (元)", fmt: (v) => `¥${Math.round(v || 0).toLocaleString("zh-CN")}`, logDefault: true },
-  { key: "pop_density", label: "人口密度 (/km²)", fmt: (v) => Math.round(v || 0).toLocaleString("zh-CN"), logDefault: true },
+  { key: "gdp_per_capita", label: "人均 GDP (元)", fmt: (v) => (v != null ? `¥${Math.round(v).toLocaleString("zh-CN")}` : "–"), logDefault: true },
+  { key: "civ_score", label: "综合文明评分", fmt: (v) => (v != null ? `${v.toFixed(1)}分` : "–") },
+  { key: "pop_density", label: "人口密度 (/km²)", fmt: (v) => (v != null ? Math.round(v).toLocaleString("zh-CN") : "–"), logDefault: true },
+  { key: "pop_growth_5y", label: "5年人口增速 (%)", fmt: (v) => (v != null ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "–") },
+  { key: "age_65_pct", label: "65+ 老龄化率 (%)", fmt: (v) => (v != null ? `${v.toFixed(1)}%` : "–") },
+  { key: "college_pct", label: "大专及以上学历", fmt: (v) => (v != null ? `${(v * 100).toFixed(1)}%` : "–") },
+  { key: "schooling_yrs", label: "平均受教育年限", fmt: (v) => (v != null ? `${v.toFixed(2)}年` : "–") },
+  { key: "tertiary_share", label: "第三产业占比 (%)", fmt: (v) => (v != null ? `${v.toFixed(1)}%` : "–") },
+  { key: "transport_idx", label: "立体交通指数", fmt: (v) => (v != null ? v.toFixed(1) : "–") },
+  { key: "clean_pct", label: "清洁电力占比 (%)", fmt: (v) => (v != null ? `${v.toFixed(1)}%` : "–") },
   { key: "nightlight", label: "夜间灯光 (DN)", fmt: (v) => (v != null ? v.toFixed(1) : "–") },
-  { key: "elev_m", label: "海拔 (m)", fmt: (v) => `${Math.round(v || 0)}m` },
-  { key: "power_mw", label: "电力装机 (MW)", fmt: (v) => Math.round(v || 0).toLocaleString("zh-CN"), logDefault: true },
+  { key: "elev_m", label: "海拔 (m)", fmt: (v) => (v != null ? `${Math.round(v)}m` : "–") },
+  { key: "power_mw", label: "电力装机 (MW)", fmt: (v) => (v != null ? Math.round(v).toLocaleString("zh-CN") : "–"), logDefault: true },
   { key: "universities_n", label: "高校点位数", fmt: (v) => String(Math.round(v || 0)) },
-  { key: "area_km2", label: "区域面积 (km²)", fmt: (v) => `${Math.round(v || 0).toLocaleString("zh-CN")}`, logDefault: true },
+  { key: "area_km2", label: "区域面积 (km²)", fmt: (v) => (v != null ? `${Math.round(v).toLocaleString("zh-CN")}` : "–"), logDefault: true },
 ];
 
 export function renderExplorer(data, app) {
   let scale = "county"; // province | city | county
   let xKey = "pop_density";
   let yKey = "gdp_per_capita";
-  let cKey = "nightlight";
   let filterText = "";
   let brushedIds = new Set();
 
   function rowsForScale() {
     if (scale === "province") {
-      return data.provinces.map((p) => ({
-        id: p.adcode, name: p.short, parent: p.capital, kind: "省级",
-        cell: p.center_cell, cells: null,
-        gdp_100m: p.gdp_100m, pop: p.pop_10k * 1e4, gdp_per_capita: p.gdp_per_capita || 0,
-        pop_density: (p.pop_10k * 1e4) / Math.max(1, p.area_km2),
-        nightlight: p.nightlight_mean || 0, elev_m: p.terrain.mean_elev_m,
-        power_mw: p.power_mw, universities_n: p.universities, area_km2: p.area_km2,
-        est: false,
-      }));
+      return data.provinces.map((p) => {
+        const prof = getEntityProfile("province", p.adcode, data);
+        return {
+          id: p.adcode, name: p.short, parent: p.capital, kind: "省级",
+          cell: p.center_cell, cells: null,
+          gdp_100m: p.gdp_100m, pop: p.pop_10k * 1e4, gdp_per_capita: p.gdp_per_capita || 0,
+          pop_density: (p.pop_10k * 1e4) / Math.max(1, p.area_km2),
+          nightlight: p.nightlight_mean || 0, elev_m: p.terrain.mean_elev_m,
+          power_mw: p.power_mw, universities_n: p.universities, area_km2: p.area_km2,
+          civ_score: prof?.civ_score ?? null, college_pct: prof?.college_pct ?? null,
+          schooling_yrs: prof?.schooling_yrs ?? null, transport_idx: prof?.transport_idx ?? null,
+          tertiary_share: prof?.tertiary_share ?? null, clean_pct: prof?.clean_pct ?? null,
+          age_65_pct: prof?.age_65_pct ?? null, pop_growth_5y: prof?.pop_growth_5y ?? null,
+          est: false,
+        };
+      });
     }
     if (scale === "city") {
-      return data.cities.map((c) => ({
-        id: c.adcode, name: c.short, parent: c.province, kind: c.tier === 1 ? "一线市" : "城市",
-        cell: c.cell,
-        gdp_100m: c.gdp_100m, pop: c.pop, gdp_per_capita: c.gdp_per_capita || 0,
-        pop_density: c.pop / Math.max(1, c.area_km2),
-        nightlight: c.nightlight || 0, elev_m: c.elev_m,
-        power_mw: c.power_mw, universities_n: c.universities, area_km2: c.area_km2,
-        est: !!c.gdp_estimated,
-      }));
+      return data.cities.map((c) => {
+        const prof = getEntityProfile("city", c.adcode, data);
+        return {
+          id: c.adcode, name: c.short, parent: c.province, kind: c.tier === 1 ? "一线市" : "城市",
+          cell: c.cell,
+          gdp_100m: c.gdp_100m, pop: c.pop, gdp_per_capita: c.gdp_per_capita || 0,
+          pop_density: c.pop / Math.max(1, c.area_km2),
+          nightlight: c.nightlight || 0, elev_m: c.elev_m,
+          power_mw: c.power_mw, universities_n: c.universities, area_km2: c.area_km2,
+          civ_score: prof?.civ_score ?? null, college_pct: prof?.college_pct ?? null,
+          schooling_yrs: prof?.schooling_yrs ?? null, transport_idx: prof?.transport_idx ?? null,
+          tertiary_share: prof?.tertiary_share ?? null, clean_pct: prof?.clean_pct ?? null,
+          age_65_pct: prof?.age_65_pct ?? null, pop_growth_5y: prof?.pop_growth_5y ?? null,
+          est: !!c.gdp_estimated,
+        };
+      });
     }
     return data.counties.map((co) => ({
       id: co.adcode, name: co.name, parent: `${co.prov_name}·${co.city_name}`, kind: co.kind,
@@ -52,6 +74,10 @@ export function renderExplorer(data, app) {
       gdp_100m: co.gdp_100m, pop: co.pop, gdp_per_capita: co.gdp_per_capita,
       pop_density: co.pop_density, nightlight: co.nightlight, elev_m: co.elev_m,
       power_mw: co.power_mw, universities_n: co.universities_n, area_km2: co.area_km2,
+      civ_score: co.civ_score ?? null, college_pct: co.college_pct ?? null,
+      schooling_yrs: co.schooling_yrs ?? null, transport_idx: co.transport_idx ?? null,
+      tertiary_share: co.tertiary_share ?? null, clean_pct: co.clean_pct ?? null,
+      age_65_pct: co.age_65_pct ?? null, pop_growth_5y: co.pop_growth_5y ?? null,
       est: !!co.gdp_estimated,
     }));
   }
@@ -122,6 +148,8 @@ export function renderExplorer(data, app) {
         clearBtn.classList.remove("hidden");
       }
 
+      const finVal = (v) => typeof v === "number" && Number.isFinite(v);
+
       function drawAndBind() {
         const rows = filteredRows();
         const xm = METRICS.find((m) => m.key === xKey) || METRICS[0];
@@ -131,7 +159,7 @@ export function renderExplorer(data, app) {
         const tx = (v) => (useLogX ? Math.log1p(Math.max(0, v || 0)) : (v || 0));
         const ty = (v) => (useLogY ? Math.log1p(Math.max(0, v || 0)) : (v || 0));
 
-        const pts = rows.map((r) => ({ r, xv: tx(r[xKey]), yv: ty(r[yKey]) }));
+        const pts = rows.filter((r) => finVal(r[xKey]) && finVal(r[yKey])).map((r) => ({ r, xv: tx(r[xKey]), yv: ty(r[yKey]) }));
         const xs = pts.map((p) => p.xv).sort((a, b) => a - b);
         const ys = pts.map((p) => p.yv).sort((a, b) => a - b);
         const q = (arr, t) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(t * (arr.length - 1))))] ?? 0;
@@ -199,6 +227,9 @@ export function renderExplorer(data, app) {
         syncMapHighlight(rows);
 
         const tableRows = brushedIds.size > 0 ? rows.filter((r) => brushedIds.has(r.id)) : rows;
+        const extraCol = !["gdp_100m", "pop", "gdp_per_capita"].includes(yKey)
+          ? { key: ym.key, label: ym.label, render: (v) => ym.fmt(v) }
+          : { key: "civ_score", label: "综合文明", render: (v) => (finVal(v) ? `${v.toFixed(1)}分` : "–") };
         renderSortableTable(tableBox, {
           initialSortKey: "gdp_100m",
           selectedSet: brushedIds,
@@ -207,7 +238,7 @@ export function renderExplorer(data, app) {
             { key: "gdp_100m", label: "GDP", render: (v, r) => money(v * 1e8, r.est) },
             { key: "pop", label: "人口", render: (v) => compact(v) },
             { key: "gdp_per_capita", label: "人均GDP", render: (v) => `¥${Math.round(v).toLocaleString("zh-CN")}` },
-            { key: "nightlight", label: "灯光DN", render: (v) => v.toFixed(1) },
+            extraCol,
           ],
           rows: tableRows,
           onRowClick: (r) => {

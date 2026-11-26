@@ -38,5 +38,9 @@ export const ICONS = {
   land: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-10 4 6.2 2.6-3.8L21 18H3Z"/><path d="M7.2 10.8L9 11.8l1.8-1"/></svg>`,
   clim: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5.5a2 2 0 1 0-4 0v9.3a3.8 3.8 0 1 0 4 0Z"/><circle cx="12" cy="17.5" r="1.4" fill="currentColor"/><path d="M12 10v6"/></svg>`,
   infra: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20l5-16 5 16M5.5 9.5h13M7 14h10M8.5 19l7-5M15.5 19l-7-5"/></svg>`,
+  society: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/></svg>`,
   urban: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9h5v11M10 20V5h5v15M15 20v-8h4v8"/><path d="M7.5 12v.5M7.5 15v.5M12.5 8.5v.5M12.5 11.5v.5M12.5 14.5v.5"/></svg>`,
+  compare: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 7l4-3 4 3M12 7l4-3 4 3M5 17h4M15 17h4"/><circle cx="7" cy="14" r="2.5"/><circle cx="17" cy="14" r="2.5"/></svg>`,
+  up: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`,
+  down: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>`,
 };

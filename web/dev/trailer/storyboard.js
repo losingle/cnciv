@@ -126,25 +126,25 @@ export const LENS_WIPES = [
   {
     t0: 16.4, t1: 17.4, sweepDur: 0.62, angleDeg: -14,
     fromLens: "terrain", toLens: "nightlights",
-    badge: "06 / 18", name: "夜间灯光活力",
+    badge: "08 / 26", name: "夜间灯光活力",
     sub: "VIIRS 卫星夜光映照城市群炽热脉动",
   },
   {
     t0: 17.4, t1: 18.4, sweepDur: 0.62, angleDeg: -14,
     fromLens: "nightlights", toLens: "pop_density",
-    badge: "01 / 18", name: "人口分布密度",
+    badge: "01 / 26", name: "人口分布密度",
     sub: "七普与 WorldPop 协同格网 · 直观映现胡焕庸线",
   },
   {
     t0: 18.4, t1: 19.4, sweepDur: 0.62, angleDeg: -14,
-    fromLens: "pop_density", toLens: "elevation",
-    badge: "11 / 18", name: "海拔高程地形",
-    sub: "ETOPO1 三大阶梯 · 从青藏雪岭到东海平原",
+    fromLens: "pop_density", toLens: "civ_index",
+    badge: "26 / 26", name: "九州综合发展指数",
+    sub: "财赋·科教·交通·夜光·世遗多维文明评分",
   },
   {
     t0: 19.4, t1: 20.4, sweepDur: 0.62, angleDeg: -14,
-    fromLens: "elevation", toLens: "gdp_per_capita",
-    badge: "05 / 18", name: "区县人均 GDP",
+    fromLens: "civ_index", toLens: "gdp_per_capita",
+    badge: "07 / 26", name: "区县人均 GDP",
     sub: "2,875 个区县守恒产值 · 省际零偏差核算",
   },
 ];
@@ -159,7 +159,7 @@ export const SICHUAN_SWOOP = {
   camEnd: { lon: 103.85, lat: 30.65, scale: 0.76 },
   badge: "SC · 510000 流光选中态",
   title: "天府四川 · 183 区县流光详查",
-  sub: "外围柔暗聚光与双色虚线边界 · ¥6.47万亿国民经济版图",
+  sub: "外围沉暮聚光与鎏金立体浮雕界 · ¥6.47万亿国民经济版图",
 };
 
 export const TRIPTYCH_COLS = [
@@ -191,22 +191,22 @@ export const UI_SHOWCASE = [
     t0: 24.0, t1: 25.1,
     shotKey: "panels",
     badge: "UI · 宋画鎏金漆器",
-    title: "四栏零重叠 · 十八滤镜实时刷选",
-    sub: "全景舆图、十八般滤镜、方志详查司与南海十段线同屏优雅共存",
+    title: "四栏零重叠 · 二十六般滤镜实时刷选",
+    sub: "省域鎏金浮雕聚光、底栏浮窗直方图、方志详查司与南海十段线同屏优雅共存",
   },
   {
     t0: 25.1, t1: 26.2,
     shotKeys: ["advisors", "cityview"],
-    badge: "ANALYTICS · 政要榜与城廓志",
-    title: "内阁九部政要 · 城邑天际线 · 区县探索器",
-    sub: "34 省政要榜 · 370 城功能区与工种分解 · 2,875 区县散点双向框选",
+    badge: "ANALYTICS · 对比雷达 · 内阁政要 · 城廓志",
+    title: "双域文明对比镜 · 内阁九部 · 城邑天际线",
+    sub: "双城六维雷达对决 · 370 城功能区与工种分解 · 2,875 区县散点双向框选",
   },
 ];
 
 export const METRIC_RIBBON = [
-  { enterAt: 26.20, num: "2,875", label: "区县全境守恒格网", note: "34 省区 · 370 地市 · 55 字段" },
+  { enterAt: 26.20, num: "2,875", label: "区县全境守恒格网", note: "34 省区 · 370 地市 · 64 字段" },
   { enterAt: 26.45, num: "¥134.91万亿", label: "2024 核定全国总产", note: "省际守恒偏差 0.00 亿元" },
-  { enterAt: 26.70, num: "18 套", label: "专题滤镜双向刷选", note: "夜光 / GDP / 高程 / 清能" },
+  { enterAt: 26.70, num: "26 套", label: "专题滤镜双向刷选", note: "综合文明 / 科教 / 交通 / 夜光" },
   { enterAt: 26.95, num: "0 依赖", label: "从零原创 · 开源可复现", note: "原生 Canvas 2D + 标准库管线" },
 ];
 
@@ -222,7 +222,7 @@ export const CLIMAX_PANORAMA = {
 export const CHAPTERS = [
   { id: "cold", t0: 0.0, t1: 5.0, title: "青绿九州" },
   ...FLIGHT_SEGMENTS,
-  { id: "lens_glide", t0: 16.4, t1: 20.4, title: "山川舆图 · 十八般滤镜" },
+  { id: "lens_glide", t0: 16.4, t1: 20.4, title: "山川舆图 · 二十六般滤镜" },
   SICHUAN_SWOOP,
   { id: "triptych", t0: 21.8, t1: 24.0, title: "三大极核 · 三城并峙" },
   { id: "uishow", t0: 24.0, t1: 26.2, title: "宫廷御制交互界面" },

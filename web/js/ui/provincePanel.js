@@ -1,5 +1,7 @@
 // Province inspection card (34 provincial-level units).
-import { compact, esc, money, pct, signedPct } from "../format.js";
+import { compact, esc, fin, money, pct, signedPct } from "../format.js";
+import { getEntityProfile, rankBadgeHtml } from "./compare.js";
+import { uiIcon } from "./icon.js";
 
 export function renderProvinceDetail(p, data) {
   const cities = (data.citiesByProv.get(p.adcode) || []).slice(0, 12);
@@ -7,12 +9,19 @@ export function renderProvinceDetail(p, data) {
   const s2 = p.p2_100m / Math.max(0.01, p.gdp_100m);
   const s3 = p.p3_100m / Math.max(0.01, p.gdp_100m);
   const cen = p.census || {};
+  const prof = getEntityProfile("province", p.adcode, data);
 
   return `
+    <div class="crumb-links">
+      <span class="crumb-pill" data-compare-add="${esc(p.adcode)}" data-compare-kind="province">${uiIcon("compare", "pill-ico", "#f5ce86")}<span>+ 双域对比</span></span>
+      ${rankBadgeHtml(prof?.gdpRank, prof?.totalCount, "GDP")}
+      ${rankBadgeHtml(prof?.gdpPcRank, prof?.totalCount, "人均")}
+    </div>
+
     <div class="entity-header">
       <div>
         <h3 class="entity-title">${esc(p.name)}</h3>
-        <div class="entity-sub">${esc(p.en)} · 行政区划码 ${esc(p.adcode)} · 省会/驻地 ${esc(p.capital)}</div>
+        <div class="entity-sub">区划码 ${esc(p.adcode)} · ${esc(p.en)} · 省会 ${esc(p.capital)}</div>
       </div>
       <span class="cv-badge">${esc(p.abbr)} · ${p.county_count} 区县</span>
     </div>
@@ -26,6 +35,8 @@ export function renderProvinceDetail(p, data) {
       <div class="kpi-card"><div class="kl">七普老龄化 / 大专人口</div><div class="kv num">${cen.age_65_plus != null ? pct(cen.age_65_plus) : "–"} · ${cen.college_per_100k ? `${(cen.college_per_100k / 1000).toFixed(1)}%` : "–"}</div></div>
       <div class="kpi-card"><div class="kl">粮食产量 / 高校数</div><div class="kv num">${p.grain_10kt != null ? `${p.grain_10kt.toLocaleString("zh-CN")} 万吨` : "–"} · ${p.universities} 校</div></div>
       <div class="kpi-card"><div class="kl">装机总容量 / 清洁占比</div><div class="kv num">${Math.round(p.power_mw).toLocaleString("zh-CN")} MW · ${p.clean_pct}%</div></div>
+      <div class="kpi-card"><div class="kl">综合文明 / 立体交通</div><div class="kv num" style="color:#f4d984">${fin(prof?.civ_score) ? prof.civ_score.toFixed(1) : "–"} 分 · ${fin(prof?.transport_idx) ? prof.transport_idx.toFixed(1) : "–"}</div></div>
+      <div class="kpi-card"><div class="kl">均受教育年限 / 性别比</div><div class="kv num">${fin(prof?.schooling_yrs) ? `${prof.schooling_yrs.toFixed(2)} 年` : "–"} · ${fin(prof?.sex_ratio) ? prof.sex_ratio.toFixed(1) : "–"}</div></div>
     </div>
 
     <div class="section-title">三次产业结构与山川气候</div>

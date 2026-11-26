@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>青绿九州 · 中国文明交互舆图 (2,844+ 区县全境实时推演)</title>
+  <title>青绿九州 · 中国文明交互舆图 (2,875 区县全境实时推演)</title>
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/cityview.css" />
@@ -24,16 +24,25 @@
     <!-- 顶部通栏天枢御览带 / Top Sovereign Ribbon -->
     <header id="topbar" class="hud-bar"></header>
 
-    <!-- 折叠态悬浮滤镜题签 / Floating Active Lens Trigger Pill -->
-    <button id="lensPillBtn" class="lens-float-pill" title="展开山川十八般滤镜 (L)">
-      <span class="lens-pill-gem"></span>
-      <span class="lens-pill-k">当前舆图</span>
-      <strong id="lensPillText">青绿山河全境</strong>
-      <span class="lens-pill-caret">▾</span>
-    </button>
+    <!-- 折叠态悬浮滤镜题签与快捷切换 / Floating Active Lens Bar -->
+    <div id="lensTopFloat" class="lens-top-float">
+      <button id="lensPillBtn" class="lens-float-pill" title="展开山川二十六般滤镜 (L)">
+        <span class="lens-pill-gem"></span>
+        <span class="lens-pill-k">当前舆图</span>
+        <strong id="lensPillText">青绿山河全境</strong>
+        <span class="lens-pill-caret">▾</span>
+      </button>
+      <div id="quickLensBar" class="quick-lens-bar" aria-label="高频滤镜直达"></div>
+    </div>
 
-    <!-- 左侧舆图滤镜书卷抽屉 / Left 18-Lens & Histogram Brush Drawer -->
+    <!-- 左侧舆图滤镜书卷抽屉 / Left 26-Lens & Histogram Brush Drawer -->
     <aside id="lensDrawer" class="hud-panel lens-drawer" aria-label="地图滤镜"></aside>
+
+    <!-- 悬浮滤镜交互直方图卡 / Screenshot #2-style Floating Interactive Lens Histogram -->
+    <aside id="floatingLensCard" class="floating-lens-card hidden" aria-label="专题滤镜与刷选"></aside>
+
+    <!-- 双域对比悬浮托盘 / Dual-Entity Comparison Dock -->
+    <div id="compareTray" class="compare-tray hidden"></div>
 
     <!-- 右侧详查司 / Right County / City / Province / Wonder Inspector -->
     <aside id="infoPanel" class="hud-panel info-panel hidden" aria-label="详查信息"></aside>

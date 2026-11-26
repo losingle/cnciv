@@ -155,9 +155,9 @@ def run_checks(web_dir: Path = WEB_DATA) -> list[tuple[str, str, str]]:
     else:
         rec("PASS", "counties.conservation", f"max provincial GDP drift {max_gdp_err:.2f} 亿, sector drift {max_sec_err:.2f} 亿")
 
-    # 6. Lenses: 18 lenses, ocean/foreign must stay null
-    if lenses["count"] != 18:
-        rec("FAIL", "lenses.count", f"expected 18 lenses, got {lenses['count']}")
+    # 6. Lenses: >= 18 lenses across groups, ocean/foreign must stay null
+    if lenses["count"] < 26:
+        rec("FAIL", "lenses.count", f"expected >= 26 lenses, got {lenses['count']}")
     else:
         non_null_water = []
         owner = world["owner"]
@@ -170,7 +170,7 @@ def run_checks(web_dir: Path = WEB_DATA) -> list[tuple[str, str, str]]:
         if non_null_water:
             rec("FAIL", "lenses.nulls", f"non-null ocean/foreign cells in {non_null_water}")
         else:
-            rec("PASS", "lenses", "18 lenses verified across 6 groups with clean null masking on water/foreign hexes")
+            rec("PASS", "lenses", f"{lenses['count']} lenses verified across {len(lenses.get('groups', []))} groups with clean null masking on water/foreign hexes")
 
     # 7. Builder-level check hooks
     for bname, mod in BUILDERS.items():

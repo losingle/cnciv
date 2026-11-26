@@ -1,5 +1,6 @@
-// City inspection card (~360+ cities) linking to City View (城邑志) and child counties.
-import { compact, esc, money, pct, signedPct } from "../format.js";
+// City inspection card (~370 cities) linking to City View (城邑志), Dual Compare, Trade Partners, and child counties.
+import { compact, esc, fin, money, pct, signedPct } from "../format.js";
+import { getEntityProfile, rankBadgeHtml } from "./compare.js";
 import { uiIcon } from "./icon.js";
 
 export function renderCityDetail(c, data) {
@@ -8,11 +9,25 @@ export function renderCityDetail(c, data) {
   const s3 = c.p3_100m / Math.max(0.01, c.gdp_100m);
   const children = [...(data.countiesByCity.get(c.adcode) || [])].sort((a, b) => b.gdp_100m - a.gdp_100m);
   const est = !!c.gdp_estimated;
+  const prof = getEntityProfile("city", c.adcode, data);
+  const tradePartners = (data.trade?.routes || [])
+    .filter((r) => r.from === c.short || r.to === c.short)
+    .sort((a, b) => (b.value_100m || 0) - (a.value_100m || 0))
+    .slice(0, 6)
+    .map((r) => {
+      const pShort = r.from === c.short ? r.to : r.from;
+      const partner = data.cities.find((ct) => ct.short === pShort);
+      return partner ? { partner, route: r } : null;
+    })
+    .filter(Boolean);
 
   return `
     <div class="crumb-links">
       <span class="crumb-pill" data-jump-prov="${esc(c.prov_adcode)}">所属省区：${esc(c.province)}</span>
       <span class="crumb-pill" data-open-cityview="${esc(c.adcode)}" style="background:rgba(198,61,45,0.28);border-color:#e58b7c">${uiIcon("culture", "pill-ico", "#f5ce86")}<span>开启城邑志全景</span></span>
+      <span class="crumb-pill" data-compare-add="${esc(c.adcode)}" data-compare-kind="city">${uiIcon("compare", "pill-ico", "#f5ce86")}<span>+ 双域对比</span></span>
+      ${rankBadgeHtml(prof?.gdpRank, prof?.totalCount, "GDP")}
+      ${rankBadgeHtml(prof?.gdpPcRank, prof?.totalCount, "人均")}
     </div>
 
     <div class="entity-header">
@@ -28,9 +43,23 @@ export function renderCityDetail(c, data) {
       <div class="kpi-card"><div class="kl">人均 GDP</div><div class="kv num">¥${(c.gdp_per_capita || 0).toLocaleString("zh-CN")}</div></div>
       <div class="kpi-card"><div class="kl">常住人口 (≈守恒)</div><div class="kv num">≈${compact(c.pop)}</div></div>
       <div class="kpi-card"><div class="kl">5年人口增速 / 灯光</div><div class="kv num">${c.pop_growth_5y != null ? signedPct(c.pop_growth_5y / 100) : "–"} · ${c.nightlight}</div></div>
+      <div class="kpi-card"><div class="kl">综合文明 / 立体交通</div><div class="kv num" style="color:#f4d984">${fin(prof?.civ_score) ? prof.civ_score.toFixed(1) : "–"} 分 · ${fin(prof?.transport_idx) ? prof.transport_idx.toFixed(1) : "–"}</div></div>
+      <div class="kpi-card"><div class="kl">大专学历 / 均受教育</div><div class="kv num">${pct(prof?.college_pct)} · ${fin(prof?.schooling_yrs) ? `${prof.schooling_yrs.toFixed(2)} 年` : "–"}</div></div>
       <div class="kpi-card"><div class="kl">高校校区 / 5A / 世遗</div><div class="kv num">${c.universities} 校 · ${c.scenic_5a} / ${c.unesco}</div></div>
       <div class="kpi-card"><div class="kl">港口 / 机场客流</div><div class="kv num">${c.ports_mt ? `${c.ports_mt} 百万吨` : "–"} · ${c.airport_pax_10k ? `${c.airport_pax_10k}万人次` : `${c.airports_n}机场`}</div></div>
     </div>
+
+    ${tradePartners.length ? `
+      <div class="section-title"><span>商路通达伙伴 (${tradePartners.length})</span><span style="font-size:10.5px;color:var(--ink-dim)">地图流光航线同步点亮</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        ${tradePartners.map(({ partner, route }) => `
+          <button class="trade-partner-btn" data-jump-city="${esc(partner.adcode)}">
+            <strong>${esc(partner.short)}</strong>
+            <span class="num">${esc(route.corridor)} · ${money(route.value_100m * 1e8)}</span>
+          </button>
+        `).join("")}
+      </div>
+    ` : ""}
 
     <div class="section-title">城邑三产产值结构</div>
     <div class="sector-bar">
